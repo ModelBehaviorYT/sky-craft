@@ -1,0 +1,508 @@
+// Structures: starter cave, 30 village styles, castles, ice castle, kneeling king, shipwrecks, camps, pyramid, temple.
+import { B } from './blocks.js';
+import { mulberry32, hash2 } from './noise.js';
+
+const CELL = 176;
+let G = null; // generator ref for column lookup
+
+// 30 village styles (biome group decides where they appear)
+export const VILLAGE_STYLES = [
+  // name, biomes, wall, frame, roof, floor, path, accent, clothes
+  ['Oakvale', 'plains', 'plaster', 'oak_log', 'thatch', 'oak_planks', 'gravel', 'oak_planks', '#7a5a34'],
+  ['Thornbury', 'plains', 'timber_frame', 'timber_log', 'roof_tiles', 'timber_planks', 'gravel', 'cobble', '#6e2a24'],
+  ['Millbrook', 'plains', 'cobble', 'oak_log', 'thatch', 'oak_planks', 'gravel', 'hay_bale', '#5a6e2a'],
+  ['Kingsreach', 'plains', 'stone_bricks', 'timber_log', 'slate_roof', 'polished_stone', 'cobble', 'wool_red', '#2a3e7a'],
+  ['Greenhollow', 'forest', 'oak_planks', 'oak_log', 'oak_leaves', 'oak_planks', 'podzol', 'moss_block', '#3e6e2a'],
+  ['Birchwick', 'forest', 'birch_planks', 'birch_log', 'roof_tiles', 'birch_planks', 'gravel', 'birch_planks', '#d4c49a'],
+  ['Mapleford', 'forest', 'maple_planks', 'maple_log', 'thatch', 'maple_planks', 'gravel', 'wool_red', '#a8452a'],
+  ['Ashbourne', 'forest', 'ash_planks', 'ash_log', 'slate_roof', 'ash_planks', 'gravel', 'cobble', '#6a6a72'],
+  ['Beechmere', 'forest', 'beech_planks', 'beech_log', 'thatch', 'beech_planks', 'gravel', 'flower', '#9a7a3a'],
+  ['Gloomwood', 'dark', 'timber_planks', 'timber_log', 'slate_roof', 'timber_planks', 'podzol', 'mossy_cobble', '#3a2a3e'],
+  ['Willowmarsh', 'dark', 'willow_planks', 'willow_log', 'thatch', 'willow_planks', 'podzol', 'moss_block', '#4e5e3a'],
+  ['Shadowfen', 'dark', 'mossy_cobble', 'spruce_log', 'slate_roof', 'spruce_planks', 'podzol', 'mushroom', '#2e2e3a'],
+  ['Frostholm', 'snow', 'spruce_planks', 'spruce_log', 'slate_roof', 'spruce_planks', 'snow_block', 'wool_white', '#3a5a8a'],
+  ['Icemoor', 'snow', 'packed_ice', 'spruce_log', 'ice_bricks', 'spruce_planks', 'snow_block', 'blue_ice', '#8ab4e0'],
+  ['Wintervale', 'snow', 'stone_bricks', 'spruce_log', 'snow_block', 'spruce_planks', 'gravel', 'wool_blue', '#e0e8f0'],
+  ['Tundraheim', 'tundra', 'cobble', 'spruce_log', 'thatch', 'spruce_planks', 'gravel', 'hay_bale', '#7a6a4a'],
+  ['Elkhaven', 'tundra', 'spruce_planks', 'spruce_log', 'roof_tiles', 'spruce_planks', 'gravel', 'wool_brown', '#6e4a2c'],
+  ['Sandmere', 'desert', 'sandstone', 'palm_log', 'sandstone_bricks', 'sandstone', 'sand', 'chiseled_sandstone', '#d8b060'],
+  ['Sunspire', 'desert', 'sandstone_bricks', 'palm_log', 'chiseled_sandstone', 'sandstone', 'red_sand', 'gold_block', '#e8c040'],
+  ['Dunewatch', 'desert', 'plaster', 'palm_log', 'wool_white', 'sandstone', 'sand', 'wool_red', '#c8452a'],
+  ['Oasis Rest', 'desert', 'sandstone', 'palm_log', 'palm_leaves', 'palm_planks', 'sand', 'wool_blue', '#2a6ab8'],
+  ['Redhaven', 'redwood', 'redwood_planks', 'redwood_log', 'roof_tiles', 'redwood_planks', 'podzol', 'redwood_heart', '#8e2a1c'],
+  ['Talltimber', 'redwood', 'redwood_planks', 'spruce_log', 'slate_roof', 'spruce_planks', 'podzol', 'fern', '#5e3a2a'],
+  ['Cedarpeak', 'mountain', 'cedar_planks', 'cedar_log', 'slate_roof', 'cedar_planks', 'gravel', 'cobble', '#9a5a3a'],
+  ['Stonegate', 'mountain', 'cobble', 'spruce_log', 'slate_roof', 'polished_stone', 'cobble', 'iron_block', '#5a5a62'],
+  ['Highcrag', 'mountain', 'stone_bricks', 'timber_log', 'roof_tiles', 'stone_slab', 'gravel', 'lantern', '#7a3a2a'],
+  ['Saltcove', 'beach', 'plaster', 'palm_log', 'thatch', 'palm_planks', 'sand', 'wool_blue', '#2a7a9a'],
+  ['Amberglade', 'forest', 'amber_planks', 'amber_log', 'roof_tiles', 'amber_planks', 'gravel', 'amber_leaves', '#d89a2a'],
+  ['Azurewood', 'forest', 'azure_planks', 'azure_log', 'slate_roof', 'azure_planks', 'gravel', 'azure_leaves', '#4a7ec2'],
+  ['Granitehold', 'plains', 'granite', 'timber_log', 'slate_roof', 'polished_stone', 'gravel', 'wool_green', '#4a7a34'],
+];
+
+const BIOME_GROUP = { 1: 'plains', 2: 'forest', 3: 'dark', 4: 'tundra', 5: 'snow', 6: 'mountain', 7: 'snow', 8: 'desert', 9: 'redwood', 10: 'beach' };
+
+export const STRUCT_RADIUS = { village: 46, castle: 26, ice_castle: 28, kneeling_king: 16, shipwreck: 14, camp: 10, pyramid: 18, temple: 14, ruin: 8, goblin_camp: 12 };
+
+// decide which structure (if any) lives in a region cell
+const cellCache = new Map();
+export function structureInCell(gen, rx, rz) {
+  const key = rx + ',' + rz + ',' + gen.seed;
+  if (cellCache.has(key)) return cellCache.get(key);
+  const r = mulberry32((rx * 92837111) ^ (rz * 689287499) ^ gen.seed);
+  let res = null;
+  const x = rx * CELL + 24 + Math.floor(r() * (CELL - 48)), z = rz * CELL + 24 + Math.floor(r() * (CELL - 48));
+  const c = gen.column(x, z), roll = r();
+  const b = c.biome;
+  // keep spawn area clear for the starter cave
+  const sp = gen.spawn;
+  const nearSpawn = sp && Math.hypot(x - sp.x, z - sp.z) < 70;
+  if (!nearSpawn && roll < 0.8) {
+    let type = null;
+    const q = r();
+    if (b === 0) type = q < 0.7 ? 'shipwreck' : null;
+    else if (b === 10) type = q < 0.5 ? 'shipwreck' : 'village';
+    else if (b === 8) type = q < 0.35 ? 'pyramid' : q < 0.75 ? 'village' : 'camp';
+    else if (b === 5 || b === 7) type = q < 0.45 ? 'ice_castle' : q < 0.8 ? 'village' : 'kneeling_king';
+    else if (b === 4) type = q < 0.25 ? 'ice_castle' : q < 0.6 ? 'village' : q < 0.8 ? 'kneeling_king' : 'camp';
+    else if (b === 3) type = q < 0.4 ? 'temple' : q < 0.7 ? 'goblin_camp' : 'village';
+    else if (b === 6) type = q < 0.35 ? 'castle' : q < 0.6 ? 'kneeling_king' : q < 0.8 ? 'village' : 'ruin';
+    else if (b === 9) type = q < 0.4 ? 'village' : q < 0.65 ? 'temple' : 'camp';
+    else type = q < 0.42 ? 'village' : q < 0.6 ? 'castle' : q < 0.72 ? 'kneeling_king' : q < 0.82 ? 'camp' : q < 0.9 ? 'goblin_camp' : 'temple';
+    if (type) {
+      res = { type, x, z, y: c.h, biome: b, seed: Math.floor(r() * 1e9) };
+      if (type === 'village') {
+        const grp = BIOME_GROUP[b] || 'plains';
+        const opts = VILLAGE_STYLES.map((s, i) => [s, i]).filter(([s]) => s[1] === grp);
+        const pick = opts.length ? opts[Math.floor(r() * opts.length)][1] : 0;
+        res.style = pick; res.name = VILLAGE_STYLES[pick][0];
+      }
+      if (type === 'shipwreck' && b === 0 && c.h > 44) res = null;
+    }
+  }
+  cellCache.set(key, res);
+  return res;
+}
+
+export function structuresNear(gen, x, z, range) {
+  const out = [];
+  const r0x = Math.floor((x - range) / CELL), r1x = Math.floor((x + range) / CELL);
+  const r0z = Math.floor((z - range) / CELL), r1z = Math.floor((z + range) / CELL);
+  for (let rx = r0x; rx <= r1x; rx++) for (let rz = r0z; rz <= r1z; rz++) { const s = structureInCell(gen, rx, rz); if (s) out.push(s); }
+  if (gen.spawn) out.push({ type: 'starter_cave', x: gen.spawn.x, z: gen.spawn.z, y: gen.spawn.h, seed: 1 });
+  return out;
+}
+
+export function structuresForChunk(gen, cx, cz, set, get) {
+  G = gen;
+  const X0 = cx * 16, Z0 = cz * 16;
+  const list = structuresNear(gen, X0 + 8, Z0 + 8, 60);
+  for (const s of list) {
+    const rad = s.type === 'starter_cave' ? 30 : STRUCT_RADIUS[s.type];
+    if (s.x + rad < X0 || s.x - rad > X0 + 15 || s.z + rad < Z0 || s.z - rad > Z0 + 15) continue;
+    const rnd = mulberry32(s.seed);
+    BUILDERS[s.type](s, set, rnd, gen);
+  }
+}
+
+// ---------- helpers ----------
+function box(set, x0, y0, z0, x1, y1, z1, id) { for (let y = y0; y <= y1; y++) for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) set(x, y, z, id); }
+function hollow(set, x0, y0, z0, x1, y1, z1, wall, inside = 0) {
+  for (let y = y0; y <= y1; y++) for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) {
+    const edge = x === x0 || x === x1 || z === z0 || z === z1 || y === y0 || y === y1;
+    set(x, y, z, edge ? wall : inside);
+  }
+}
+function foundation(set, x0, z0, x1, z1, y, id) {
+  for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) { const h = G.column(x, z).h; for (let yy = Math.min(h, y - 1) - 2; yy < y; yy++) set(x, yy, z, id); }
+}
+function clearAbove(set, x0, z0, x1, z1, y, height) { box(set, x0, y, z0, x1, y + height, z1, 0); }
+function ellipsoid(set, cx, cy, cz, rx, ry, rz, id) {
+  for (let y = Math.floor(-ry); y <= ry; y++) for (let z = Math.floor(-rz); z <= rz; z++) for (let x = Math.floor(-rx); x <= rx; x++)
+    if ((x * x) / (rx * rx) + (y * y) / (ry * ry) + (z * z) / (rz * rz) <= 1) set(Math.round(cx + x), Math.round(cy + y), Math.round(cz + z), id);
+}
+function thick(set, a, b, r, id) {
+  const n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) * 2);
+  for (let i = 0; i <= n; i++) { const t = i / n; ellipsoid(set, a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t, r, r, r, id); }
+}
+function blk(name) { const id = B[name]; return id === undefined ? B.cobble : id; }
+function decorBlock(name) { if (name === 'flower') return B.flower_red; if (name === 'mushroom') return B.mushroom_red; if (name === 'fern') return B.fern; return blk(name); }
+
+// generic house builder
+function house(set, x, z, w, d, style, rnd, kind) {
+  const y = G.column(x + (w >> 1), z + (d >> 1)).h + 1;
+  const [, , wall, frame, roof, floor, , accent] = style;
+  const W = blk(wall), F = blk(frame), R = blk(roof), FL = blk(floor);
+  const wallH = kind === 'tower' ? 8 : 4;
+  foundation(set, x - 1, z - 1, x + w, z + d, y, B.cobble);
+  clearAbove(set, x - 1, z - 1, x + w, z + d, y, wallH + 8);
+  box(set, x, y - 1, z, x + w - 1, y - 1, z + d - 1, FL);
+  for (let yy = y; yy < y + wallH; yy++) for (let zz = z; zz < z + d; zz++) for (let xx = x; xx < x + w; xx++) {
+    const ex = xx === x || xx === x + w - 1, ez = zz === z || zz === z + d - 1;
+    if (!(ex || ez)) continue;
+    let id = (ex && ez) ? F : W;
+    if (!(ex && ez) && yy === y + 1 && ((xx - x) % 3 === 1 || (zz - z) % 3 === 1)) id = B.glass;
+    set(xx, yy, zz, id);
+  }
+  // door
+  const dx = x + (w >> 1);
+  set(dx, y, z, 0); set(dx, y + 1, z, 0);
+  set(dx - 1, y + 2, z - 1, B.lantern);
+  // roof: stepped gable along x
+  const half = Math.ceil(d / 2) + 1;
+  for (let i = 0; i < half; i++) {
+    const ry = y + wallH + i;
+    for (let xx = x - 1; xx <= x + w; xx++) { set(xx, ry, z - 1 + i, R); set(xx, ry, z + d - i, R); }
+  }
+  // gable infill
+  for (let i = 0; i < half - 1; i++) for (let zz = z + i; zz <= z + d - 1 - i; zz++) { set(x, y + wallH + i, zz, W); set(x + w - 1, y + wallH + i, zz, W); }
+  // interior
+  set(x + 1, y, z + d - 2, B.barrel);
+  if (rnd() < 0.6) set(x + w - 2, y, z + d - 2, B.chest);
+  if (rnd() < 0.5) { set(x + 1, y, z + 1, B.table); set(x + 2, y, z + 1, B.chair); }
+  if (rnd() < 0.4) set(x + w - 2, y, z + 1, B.crafting_bench);
+  set(x + (w >> 1), y + wallH - 1, z + (d >> 1), B.lantern);
+  if (accent && rnd() < 0.7) set(x + w, y, z + 1, decorBlock(accent));
+  return { x: dx, y, z: z + 1 };
+}
+
+const BUILDERS = {
+  starter_cave(s, set, rnd) {
+    const cx = s.x, cz = s.z, h = s.y;
+    const fy = h - 10; // floor level (air starts at fy)
+    // shell
+    box(set, cx - 8, fy - 2, cz - 8, cx + 8, fy + 6, cz + 8, B.stone);
+    for (let z = cz - 7; z <= cz + 7; z++) for (let x = cx - 7; x <= cx + 7; x++) for (let y = fy - 1; y <= fy + 5; y++) {
+      const edge = x === cx - 7 || x === cx + 7 || z === cz - 7 || z === cz + 7;
+      let id;
+      if (y === fy - 1) id = ((x + z) & 1) ? B.polished_stone : B.stone_bricks;
+      else if (y === fy + 5) id = B.cobble;
+      else if (edge) id = rnd() < 0.2 ? B.mossy_stone_bricks : rnd() < .15 ? B.cracked_stone_bricks : B.stone_bricks;
+      else id = 0;
+      set(x, y, z, id);
+    }
+    // timber pillars and beams
+    for (const px of [cx - 6, cx, cx + 6]) for (const pz of [cz - 6, cz + 6]) for (let y = fy; y < fy + 5; y++) set(px, y, pz, B.timber_log);
+    for (const pz of [cz - 6, cz + 6]) for (let x = cx - 6; x <= cx + 6; x++) set(x, fy + 4, pz, B.timber_planks);
+    for (const px of [cx - 6, cx, cx + 6]) for (let z = cz - 6; z <= cz + 6; z++) set(px, fy + 4, z, B.timber_planks);
+    // vertical stone slab wall panels + stone slab ledges
+    for (let x = cx - 5; x <= cx + 5; x += 2) { if (x === cx) continue; set(x, fy + 1, cz - 6, B.stone_vslab); }
+    for (let z = cz - 4; z <= cz + 4; z += 2) { set(cx - 6, fy, z, B.stone_slab); set(cx + 6, fy, z, B.stone_slab); }
+    // furniture
+    set(cx - 5, fy, cz - 5, B.barrel); set(cx - 4, fy, cz - 5, B.barrel); set(cx - 5, fy + 1, cz - 5, B.barrel);
+    set(cx + 5, fy, cz - 5, B.chest); set(cx + 4, fy, cz - 5, B.chest);
+    set(cx + 5, fy, cz + 1, B.barrel); set(cx + 5, fy, cz + 2, B.barrel);
+    set(cx - 2, fy, cz - 1, B.table); set(cx - 1, fy, cz - 1, B.table);
+    set(cx - 2, fy + 1, cz - 1, B.books); set(cx - 1, fy + 1, cz - 1, B.lantern);
+    set(cx - 3, fy, cz - 1, B.chair); set(cx, fy, cz - 1, B.chair); set(cx - 2, fy, cz - 2, B.chair); set(cx - 1, fy, cz, B.chair);
+    for (let x = cx - 5; x <= cx - 2; x++) { set(x, fy, cz + 6 - 0, B.bookshelf); set(x, fy + 1, cz + 6, B.bookshelf); }
+    set(cx - 5, fy, cz + 4, B.books); set(cx - 5, fy, cz + 3, B.crafting_bench); set(cx - 5, fy, cz + 2, B.furnace);
+    for (const [lx, lz] of [[-3, -3], [3, -3], [-3, 3], [3, 3]]) set(cx + lx, fy + 3, cz + lz, B.lantern);
+    set(cx + 3, fy, cz - 3, B.red_carpet); set(cx + 2, fy, cz - 3, B.red_carpet); set(cx + 3, fy, cz - 2, B.red_carpet); set(cx + 2, fy, cz - 2, B.red_carpet);
+    set(cx + 4, fy, cz + 4, B.campfire);
+    // tunnel up towards +x
+    let floor2 = (fy - 1) * 2 + 2; // floor top in half blocks
+    let x = cx + 7;
+    for (let step = 0; step < 60; step++, x++) {
+      const top = G.column(x, cz).h;
+      const fyy = Math.floor(floor2 / 2);
+      const half = floor2 % 2 === 1;
+      for (let z = cz - 1; z <= cz + 1; z++) {
+        set(x, fyy - 1, z, B.stone_bricks);
+        if (half) set(x, fyy, z, B.stone_slab);
+        for (let yy = fyy + (half ? 1 : 0); yy < fyy + 4; yy++) set(x, yy, z, 0);
+        set(x, fyy + 4, z, B.cobble);
+      }
+      set(x, fyy + 1, cz - 2, B.stone_bricks); set(x, fyy + 1, cz + 2, B.stone_bricks);
+      if (step % 5 === 2) set(x, fyy + 3, cz - 1, B.lantern);
+      if (floor2 / 2 > top + 1) { // surfaced: open the roof
+        for (let z = cz - 1; z <= cz + 1; z++) for (let yy = fyy; yy < fyy + 6; yy++) set(x, yy, z, 0);
+        // little timber arch
+        for (let yy = 0; yy < 4; yy++) { set(x - 1, top + 1 + yy, cz - 2, B.timber_log); set(x - 1, top + 1 + yy, cz + 2, B.timber_log); }
+        for (let z = cz - 2; z <= cz + 2; z++) set(x - 1, top + 5, z, B.timber_planks);
+        set(x, top + 4, cz - 2, B.lantern);
+        G.spawnExit = { x: x + 2.5, z: cz + 0.5 };
+        break;
+      }
+      floor2 += 1;
+    }
+    s.spawnPos = { x: cx + 0.5, y: fy, z: cz + 2.5 };
+  },
+
+  village(s, set, rnd) {
+    const style = VILLAGE_STYLES[s.style || 0];
+    const cy = G.column(s.x, s.z).h + 1;
+    const path = blk(style[6]);
+    // center well
+    foundation(set, s.x - 3, s.z - 3, s.x + 3, s.z + 3, cy, B.cobble);
+    clearAbove(set, s.x - 3, s.z - 3, s.x + 3, s.z + 3, cy, 6);
+    hollow(set, s.x - 2, cy - 3, s.z - 2, s.x + 2, cy, s.z + 2, B.cobble, B.water);
+    for (let x = s.x - 2; x <= s.x + 2; x++) for (let z = s.z - 2; z <= s.z + 2; z++) if (Math.abs(x - s.x) < 2 && Math.abs(z - s.z) < 2) set(x, cy, z, B.water);
+    for (const [a, b] of [[-2, -2], [2, -2], [-2, 2], [2, 2]]) for (let y = 1; y < 4; y++) set(s.x + a, cy + y, s.z + b, blk(style[3]));
+    box(set, s.x - 2, cy + 4, s.z - 2, s.x + 2, cy + 4, s.z + 2, blk(style[4]));
+    set(s.x, cy + 3, s.z, B.lantern);
+    // houses on a ring
+    const n = 6 + Math.floor(rnd() * 4);
+    s.houses = [];
+    for (let i = 0; i < n; i++) {
+      const a = i / n * Math.PI * 2 + rnd() * 0.3, dist = 16 + rnd() * 14;
+      const hx = Math.round(s.x + Math.cos(a) * dist), hz = Math.round(s.z + Math.sin(a) * dist);
+      const kind = rnd() < 0.15 ? 'tower' : 'house';
+      const w = kind === 'tower' ? 5 : 5 + Math.floor(rnd() * 4), d = kind === 'tower' ? 5 : 5 + Math.floor(rnd() * 2);
+      const door = house(set, hx - (w >> 1), hz - (d >> 1), w, d, style, rnd, kind);
+      s.houses.push(door);
+      // path from well to door
+      const steps = Math.ceil(Math.hypot(door.x - s.x, door.z - s.z));
+      for (let k = 3; k < steps; k++) {
+        const px = Math.round(s.x + (door.x - s.x) * k / steps), pz = Math.round(s.z + (door.z - 1 - s.z) * k / steps);
+        const ph = G.column(px, pz).h;
+        set(px, ph, pz, path); set(px, ph + 1, pz, 0);
+      }
+    }
+    // farms
+    for (let f = 0; f < 2; f++) {
+      const a = rnd() * Math.PI * 2, fx = Math.round(s.x + Math.cos(a) * 10), fz = Math.round(s.z + Math.sin(a) * 10);
+      const fy = G.column(fx, fz).h;
+      for (let x = fx; x < fx + 5; x++) for (let z = fz; z < fz + 4; z++) { set(x, fy, z, (x === fx + 2) ? B.water : B.dirt); set(x, fy + 1, z, x === fx + 2 ? 0 : B.wheat); }
+    }
+    // market stall + lamp posts
+    for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2 + 0.7, lx = Math.round(s.x + Math.cos(a) * 7), lz = Math.round(s.z + Math.sin(a) * 7), ly = G.column(lx, lz).h + 1; set(lx, ly, lz, B.fence); set(lx, ly + 1, lz, B.fence); set(lx, ly + 2, lz, B.lantern); }
+  },
+
+  castle(s, set, rnd) {
+    const R = 17, y = G.column(s.x, s.z).h + 1;
+    const W = B.stone_bricks;
+    foundation(set, s.x - R, s.z - R, s.x + R, s.z + R, y, B.cobble);
+    clearAbove(set, s.x - R, s.z - R, s.x + R, s.z + R, y, 26);
+    box(set, s.x - R, y - 1, s.z - R, s.x + R, y - 1, s.z + R, B.cobble);
+    // curtain walls
+    for (let yy = y; yy < y + 8; yy++) for (let i = -R; i <= R; i++) {
+      const id = rnd() < 0.12 ? B.mossy_stone_bricks : rnd() < .06 ? B.cracked_stone_bricks : W;
+      set(s.x + i, yy, s.z - R, id); set(s.x + i, yy, s.z + R, id); set(s.x - R, yy, s.z + i, id); set(s.x + R, yy, s.z + i, id);
+    }
+    for (let i = -R; i <= R; i += 2) { set(s.x + i, y + 8, s.z - R, W); set(s.x + i, y + 8, s.z + R, W); set(s.x - R, y + 8, s.z + i, W); set(s.x + R, y + 8, s.z + i, W); }
+    // walkway
+    for (let i = -R + 1; i < R; i++) { set(s.x + i, y + 6, s.z - R + 1, B.stone_slab); set(s.x + i, y + 6, s.z + R - 1, B.stone_slab); set(s.x - R + 1, y + 6, s.z + i, B.stone_slab); set(s.x + R - 1, y + 6, s.z + i, B.stone_slab); }
+    // gate
+    for (let yy = y; yy < y + 5; yy++) for (let i = -2; i <= 2; i++) set(s.x + i, yy, s.z - R, 0);
+    for (let i = -3; i <= 3; i++) set(s.x + i, y + 5, s.z - R, B.timber_planks);
+    // towers
+    for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
+      const tx = s.x + a * R, tz = s.z + b * R;
+      for (let yy = y; yy < y + 15; yy++) for (let dz = -3; dz <= 3; dz++) for (let dx = -3; dx <= 3; dx++) {
+        const d = Math.hypot(dx, dz); if (d > 3.3) continue;
+        set(tx + dx, yy, tz + dz, d > 2.3 ? (rnd() < .1 ? B.mossy_stone_bricks : W) : (yy % 5 === 0 ? B.spruce_planks : 0));
+      }
+      for (let i = 0; i < 6; i++) { const rr = 4 - i * 0.7; for (let dz = -4; dz <= 4; dz++) for (let dx = -4; dx <= 4; dx++) if (Math.hypot(dx, dz) <= rr) set(tx + dx, y + 15 + i, tz + dz, B.slate_roof); }
+      set(tx, y + 21, tz, B.wool_red); set(tx, y + 22, tz, B.wool_red);
+      set(tx, y + 11, tz, B.lantern);
+    }
+    // keep
+    const K = 6;
+    for (let yy = y; yy < y + 16; yy++) for (let dz = -K; dz <= K; dz++) for (let dx = -K; dx <= K; dx++) {
+      const edge = Math.abs(dx) === K || Math.abs(dz) === K;
+      if (edge) set(s.x + dx, yy, s.z + dz, (yy - y) % 4 === 2 && (dx % 3 === 0 || dz % 3 === 0) && !(Math.abs(dx) === K && Math.abs(dz) === K) ? B.glass : W);
+      else set(s.x + dx, yy, s.z + dz, (yy - y) % 8 === 7 ? B.oak_planks : 0);
+    }
+    for (let i = -K; i <= K; i += 2) { set(s.x + i, y + 16, s.z - K, W); set(s.x + i, y + 16, s.z + K, W); set(s.x - K, y + 16, s.z + i, W); set(s.x + K, y + 16, s.z + i, W); }
+    for (let yy = y; yy < y + 3; yy++) set(s.x, yy, s.z - K, 0);
+    // throne room
+    for (let z = s.z - 4; z <= s.z + 4; z++) set(s.x, y, z, B.red_carpet);
+    set(s.x, y, s.z + 5, B.gold_block); set(s.x, y + 1, s.z + 5, B.chair);
+    set(s.x - 4, y, s.z + 4, B.chest); set(s.x + 4, y, s.z + 4, B.chest);
+    set(s.x - 4, y, s.z - 4, B.barrel); set(s.x + 4, y, s.z - 4, B.barrel);
+    for (const [a, b] of [[-3, -3], [3, -3], [-3, 3], [3, 3]]) set(s.x + a, y + 5, s.z + b, B.lantern);
+    // banners on walls
+    for (const i of [-10, -5, 5, 10]) for (let k = 0; k < 4; k++) set(s.x + i, y + 6 - k, s.z - R - 1, (i === -5 || i === 5) ? B.banner_blue : B.banner_red);
+  },
+
+  ice_castle(s, set, rnd) {
+    const R = 15, y = G.column(s.x, s.z).h + 1;
+    foundation(set, s.x - R - 1, s.z - R - 1, s.x + R + 1, s.z + R + 1, y, B.packed_ice);
+    clearAbove(set, s.x - R - 1, s.z - R - 1, s.x + R + 1, s.z + R + 1, y, 40);
+    box(set, s.x - R, y - 1, s.z - R, s.x + R, y - 1, s.z + R, B.packed_ice);
+    for (let yy = y; yy < y + 10; yy++) for (let i = -R; i <= R; i++) {
+      const id = (yy - y) % 4 === 3 ? B.blue_ice : B.ice_bricks;
+      set(s.x + i, yy, s.z - R, id); set(s.x + i, yy, s.z + R, id); set(s.x - R, yy, s.z + i, id); set(s.x + R, yy, s.z + i, id);
+    }
+    for (let i = -R; i <= R; i += 2) { set(s.x + i, y + 10, s.z - R, B.packed_ice); set(s.x + i, y + 10, s.z + R, B.packed_ice); set(s.x - R, y + 10, s.z + i, B.packed_ice); set(s.x + R, y + 10, s.z + i, B.packed_ice); }
+    for (let yy = y; yy < y + 6; yy++) for (let i = -2; i <= 2; i++) set(s.x + i, yy, s.z - R, 0);
+    // spires
+    const spire = (tx, tz, hh, r0) => {
+      for (let yy = 0; yy < hh; yy++) {
+        const rr = r0 * (1 - yy / hh) + 0.6;
+        for (let dz = -4; dz <= 4; dz++) for (let dx = -4; dx <= 4; dx++) {
+          const d = Math.hypot(dx, dz); if (d > rr) continue;
+          set(tx + dx, y + yy, tz + dz, d > rr - 1.2 ? (yy % 6 < 2 ? B.blue_ice : B.ice) : (yy < hh * 0.5 ? 0 : B.packed_ice));
+        }
+      }
+    };
+    for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) spire(s.x + a * R, s.z + b * R, 24 + Math.floor(rnd() * 6), 3.5);
+    spire(s.x, s.z + 3, 38, 6);
+    for (let yy = y; yy < y + 4; yy++) for (let i = -1; i <= 1; i++) set(s.x + i, yy, s.z - 3, 0);
+    set(s.x, y, s.z + 3, B.chest); set(s.x + 2, y, s.z + 3, B.chest);
+    set(s.x, y + 8, s.z + 3, B.lantern);
+    for (let k = 0; k < 14; k++) { const a = rnd() * 6.28, d = 4 + rnd() * 9; const px = Math.round(s.x + Math.cos(a) * d), pz = Math.round(s.z + Math.sin(a) * d); const hh = 2 + Math.floor(rnd() * 4); for (let yy = 0; yy < hh; yy++) set(px, y + yy, pz, B.blue_ice); }
+  },
+
+  kneeling_king(s, set, rnd) {
+    const ox = s.x, oz = s.z, y0 = G.column(s.x, s.z).h + 1;
+    const S = (x, y, z, id) => set(ox + x, y0 + y, oz + z, id);
+    const body = () => rnd() < 0.12 ? B.mossy_stone_bricks : rnd() < 0.5 ? B.polished_stone : B.stone_bricks;
+    foundation(set, ox - 12, oz - 10, ox + 12, oz + 12, y0, B.stone_bricks);
+    clearAbove(set, ox - 12, oz - 10, ox + 12, oz + 12, y0, 36);
+    // plinth with steps
+    for (let y = 0; y < 3; y++) for (let z = -9 + y; z <= 11 - y; z++) for (let x = -11 + y; x <= 11 - y; x++) S(x, y, z, (x + z) % 5 === 0 ? B.mossy_stone_bricks : B.polished_stone);
+    const P = (x, y, z, id) => S(Math.round(x), Math.round(y) + 3, Math.round(z), id);
+    const BOX = (x0, y0, z0, x1, y1, z1) => { for (let y = y0; y <= y1; y++) for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) P(x, y, z, body()); };
+    const LINE = (a, b, r) => { const n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) * 2); for (let i = 0; i <= n; i++) { const t = i / n; const cx = a[0] + (b[0] - a[0]) * t, cy = a[1] + (b[1] - a[1]) * t, cz = a[2] + (b[2] - a[2]) * t; for (let dy = -r; dy <= r; dy++) for (let dz = -r; dz <= r; dz++) for (let dx = -r; dx <= r; dx++) if (dx * dx + dy * dy + dz * dz <= r * r + .5) P(cx + dx, cy + dy, cz + dz, body()); } };
+    // left leg kneeling: shin on ground behind, thigh up to hip
+    BOX(-5, 0, -7, -2, 2, 0);       // shin
+    LINE([-3.5, 1, 0], [-3.5, 9, -1], 1.6); // thigh
+    BOX(-5, 0, -9, -2, 1, -7);      // foot
+    // right leg: foot forward, knee raised
+    BOX(1, 0, 3, 4, 1, 7);          // foot
+    LINE([2.5, 1, 5], [2.5, 8, 5], 1.6);    // shin
+    LINE([2.5, 8, 5], [2, 10, -1], 1.7);    // thigh
+    // hips + torso
+    BOX(-5, 8, -3, 4, 11, 1);
+    for (let y = 11; y <= 21; y++) { const lean = (y - 11) * 0.12; const w = y > 17 ? 6 : 5; for (let z = -3; z <= 1; z++) for (let x = -w; x <= w - 1; x++) P(x, y, z + lean, body()); }
+    // belt
+    for (let x = -5; x <= 4; x++) { P(x, 11, 2, B.timber_planks); P(x, 11, -4, B.timber_planks); }
+    // arms reach to the sword hilt in front
+    LINE([-6, 20, 0.5], [-4, 14, 4], 1.4); LINE([-4, 14, 4], [-1, 13, 8], 1.3);
+    LINE([5, 20, 0.5], [4, 14, 4], 1.4); LINE([4, 14, 4], [1, 13, 8], 1.3);
+    // head bowed
+    for (let y = -3; y <= 3; y++) for (let z = -3; z <= 3; z++) for (let x = -3; x <= 3; x++) if (x * x + y * y + z * z <= 10) P(x - 0.5, 24 + y, 3 + z, B.polished_stone);
+    // beard
+    for (let y = 19; y <= 22; y++) for (let x = -2; x <= 1; x++) P(x, y, 5 + (22 - y) * .2, B.cobble);
+    // crown
+    for (let a = 0; a < 24; a++) { const t = a / 24 * Math.PI * 2; P(-0.5 + Math.cos(t) * 3.2, 26.4, 2.6 + Math.sin(t) * 3.2, B.gold_block); if (a % 4 === 0) P(-0.5 + Math.cos(t) * 3.2, 27.6, 2.6 + Math.sin(t) * 3.2, B.gold_block); }
+    P(-0.5, 27, 5.8, B.ruby_ore);
+    // sword planted in front
+    for (let y = -2; y <= 11; y++) { P(0, y, 9, B.iron_block); P(-1, y, 9, B.iron_block); }
+    for (let x = -4; x <= 3; x++) P(x, 12, 9, B.gold_block);
+    for (let y = 13; y <= 15; y++) { P(0, y, 9, B.timber_log); P(-1, y, 9, B.timber_log); }
+    P(0, 16, 9, B.gold_block); P(-1, 16, 9, B.gold_block);
+    // cape
+    for (let y = 0; y <= 20; y++) { const spread = Math.round((20 - y) * 0.2); const zb = -4 - Math.round((20 - y) * 0.18); for (let x = -6 - spread; x <= 5 + spread; x++) P(x, y, zb, B.wool_red); }
+    for (let z = -9; z <= -5; z++) for (let x = -8; x <= 7; x++) P(x, 0, z, B.wool_red);
+    // braziers
+    for (const [a, b] of [[-9, 9], [8, 9]]) { S(a, 3, b, B.cobble); S(a, 4, b, B.campfire); }
+  },
+
+  shipwreck(s, set, rnd) {
+    const floorY = G.column(s.x, s.z).h + 1;
+    const L = 22, along = rnd() < 0.5;
+    const tilt = rnd() * 0.25 - 0.12;
+    const P = (u, y, v, id) => along ? set(s.x + u, y, s.z + v, id) : set(s.x + v, y, s.z + u, id);
+    for (let u = -L / 2; u <= L / 2; u++) {
+      const t = Math.abs(u) / (L / 2), half = Math.max(1, Math.round(3.5 * Math.sqrt(1 - t * t)));
+      const lift = Math.round(t * t * 3), base = floorY - 1 + lift;
+      for (let v = -half; v <= half; v++) {
+        const yy = base + Math.round(v * tilt * 2);
+        if (rnd() < 0.08) continue; // holes
+        P(u, yy, v, B.spruce_planks);
+        if (Math.abs(v) === half) for (let k = 1; k < 4; k++) if (rnd() > 0.12) P(u, yy + k, v, k === 3 ? B.oak_planks : B.spruce_planks);
+      }
+      if (Math.abs(u) < L / 2 - 2) for (let v = -half + 1; v < half; v++) if (rnd() > 0.2) P(u, base + 3 + Math.round(v * tilt * 2), v, B.oak_slab);
+    }
+    for (let k = 0; k < 9; k++) P(-3, floorY + k, 0, B.spruce_log);
+    for (let k = -3; k <= 3; k++) P(-3, floorY + 7, k, B.spruce_log);
+    for (let k = 0; k < 4; k++) P(-3 + k, floorY + 9 - Math.floor(k / 2), 1, B.wool_white);
+    P(6, floorY, 0, B.chest); P(-7, floorY, 1, B.chest); P(4, floorY, -1, B.barrel);
+  },
+
+  camp(s, set, rnd) {
+    const y = G.column(s.x, s.z).h + 1;
+    set(s.x, y - 1, s.z, B.cobble); set(s.x, y, s.z, B.campfire);
+    for (const [a, b] of [[3, 0], [-3, 0], [0, 3]]) set(s.x + a, y, s.z + b, B.spruce_slab);
+    for (let t = 0; t < 3; t++) {
+      const a = t * 2.1 + rnd(), tx = Math.round(s.x + Math.cos(a) * 6), tz = Math.round(s.z + Math.sin(a) * 6);
+      const ty = G.column(tx, tz).h + 1, wool = [B.wool_brown, B.wool_green, B.wool_red, B.wool_yellow, B.wool_purple, B.wool_orange][(t + Math.floor(rnd() * 3)) % 6];
+      for (let k = 0; k < 3; k++) for (let d = -2 + k; d <= 2 - k; d++) { set(tx + d, ty + k, tz - 1, wool); set(tx + d, ty + k, tz + 2, wool); }
+      for (let z = tz - 1; z <= tz + 2; z++) set(tx, ty + 3, z, B.fence);
+      for (let k = 0; k < 2; k++) for (let d = -1 + k; d <= 1 - k; d++) for (let z = tz; z <= tz + 1; z++) set(tx + d, ty + k, z, 0);
+      set(tx, ty, tz + 1, B.wool_white);
+    }
+    set(s.x + 2, y, s.z - 3, B.chest); set(s.x - 2, y, s.z - 3, B.barrel); set(s.x - 3, y, s.z - 2, B.hay_bale);
+  },
+
+  goblin_camp(s, set, rnd) {
+    BUILDERS.camp(s, set, rnd);
+    const y = G.column(s.x, s.z).h + 1;
+    // spiked palisade ring
+    for (let a = 0; a < 64; a++) { const t = a / 64 * Math.PI * 2; if (a > 28 && a < 34) continue; const px = Math.round(s.x + Math.cos(t) * 10), pz = Math.round(s.z + Math.sin(t) * 10), ph = G.column(px, pz).h + 1; for (let k = 0; k < 3 + (a % 2); k++) set(px, ph + k, pz, B.timber_log); }
+    // skull totem
+    for (let k = 0; k < 4; k++) set(s.x + 4, y + k, s.z + 4, B.fence);
+    set(s.x + 4, y + 4, s.z + 4, B.bone ?? B.marble);
+  },
+
+  pyramid(s, set, rnd) {
+    const y = G.column(s.x, s.z).h;
+    const R = 15;
+    foundation(set, s.x - R, s.z - R, s.x + R, s.z + R, y, B.sandstone);
+    for (let k = 0; k <= R; k++) {
+      const yy = y + k;
+      for (let dz = -(R - k); dz <= R - k; dz++) for (let dx = -(R - k); dx <= R - k; dx++) {
+        const edge = Math.abs(dx) === R - k || Math.abs(dz) === R - k;
+        set(s.x + dx, yy, s.z + dz, edge ? (k % 4 === 3 ? B.chiseled_sandstone : B.sandstone_bricks) : (k < 6 && Math.abs(dx) < R - 3 && Math.abs(dz) < R - 3 ? 0 : B.sandstone));
+      }
+    }
+    for (let yy = y + 1; yy < y + 4; yy++) for (let dz = -R; dz < -4; dz++) set(s.x, yy, s.z + dz, 0);
+    set(s.x, y + 4, s.z - R, B.chiseled_sandstone);
+    // treasure chamber
+    box(set, s.x - 2, y, s.z - 2, s.x + 2, y, s.z + 2, B.gold_block);
+    set(s.x, y + 1, s.z, B.chest); set(s.x - 2, y + 1, s.z + 2, B.chest); set(s.x + 2, y + 1, s.z + 2, B.chest);
+    for (const [a, b] of [[-4, -4], [4, -4], [-4, 4], [4, 4]]) set(s.x + a, y + 3, s.z + b, B.torch);
+  },
+
+  temple(s, set, rnd) {
+    const y = G.column(s.x, s.z).h + 1;
+    foundation(set, s.x - 10, s.z - 10, s.x + 10, s.z + 10, y, B.mossy_cobble);
+    clearAbove(set, s.x - 9, s.z - 9, s.x + 9, s.z + 9, y, 14);
+    for (let k = 0; k < 3; k++) box(set, s.x - 9 + k, y - 1 + k, s.z - 9 + k, s.x + 9 - k, y - 1 + k, s.z + 9 - k, rnd() < .5 ? B.mossy_stone_bricks : B.stone_bricks);
+    const top = y + 2;
+    for (const [a, b] of [[-5, -5], [5, -5], [-5, 5], [5, 5], [-5, 0], [5, 0]]) {
+      const hh = 4 + Math.floor(rnd() * 5); // ruined, uneven pillars
+      for (let k = 0; k < hh; k++) set(s.x + a, top + k, s.z + b, k % 3 === 0 ? B.chiseled_sandstone : (rnd() < .4 ? B.mossy_stone_bricks : B.stone_bricks));
+    }
+    for (let x = -5; x <= 5; x++) if (rnd() < .6) set(s.x + x, top + 8, s.z - 5, B.mossy_stone_bricks);
+    set(s.x, top, s.z + 2, B.gold_block); set(s.x, top + 1, s.z + 2, B.chest);
+    set(s.x - 2, top, s.z + 2, B.campfire); set(s.x + 2, top, s.z + 2, B.campfire);
+    for (let k = 0; k < 30; k++) { const px = s.x - 9 + Math.floor(rnd() * 19), pz = s.z - 9 + Math.floor(rnd() * 19); set(px, top + Math.floor(rnd() * 2), pz, B.moss_block); }
+  },
+
+  ruin(s, set, rnd) {
+    const y = G.column(s.x, s.z).h + 1;
+    for (let i = 0; i < 20; i++) { const a = rnd() * 6.28, d = rnd() * 6; const px = Math.round(s.x + Math.cos(a) * d), pz = Math.round(s.z + Math.sin(a) * d); const ph = G.column(px, pz).h + 1; for (let k = 0; k < 1 + rnd() * 4; k++) set(px, ph + k, pz, rnd() < .5 ? B.mossy_stone_bricks : B.cracked_stone_bricks); }
+    set(s.x, y, s.z, B.chest);
+  },
+};
+
+export function chestLoot(type, rnd) {
+  const tables = {
+    starter_cave: [['apple', 3], ['bread', 2], ['stick', 6], ['torch', 4]],
+    village: [['bread', 4], ['apple', 3], ['wheat_item', 6], ['iron_ingot', 2], ['stone_pickaxe', 1], ['book', 2], ['emerald', 1]],
+    castle: [['iron_ingot', 5], ['gold_ingot', 3], ['iron_sword', 1], ['iron_pickaxe', 1], ['steak', 4], ['ruby', 1], ['sapphire', 1]],
+    ice_castle: [['ice_crystal', 4], ['sapphire', 2], ['frost_scale', 1], ['silver_ingot', 3], ['iron_axe', 1], ['adamant', 1]],
+    pyramid: [['gold_ingot', 6], ['ruby', 2], ['emerald', 2], ['bone', 5], ['gold_sword', 1], ['adamant', 1]],
+    temple: [['emerald', 3], ['gold_ingot', 3], ['book', 3], ['golem_core', 1], ['iron_pickaxe', 1]],
+    shipwreck: [['iron_ingot', 3], ['gold_ingot', 2], ['emerald', 1], ['apple', 3], ['string', 4], ['book', 1]],
+    camp: [['raw_beef', 3], ['bread', 2], ['leather', 3], ['stone_axe', 1], ['coal', 4]],
+    goblin_camp: [['goblin_ear', 3], ['iron_ingot', 2], ['bone', 4], ['stone_sword', 1], ['raw_pork', 3]],
+    ruin: [['coal', 5], ['iron_ingot', 1], ['bone', 3], ['bread', 1]],
+    cave: [['coal', 4], ['raw_iron', 3], ['bread', 2], ['torch', 6], ['iron_pickaxe', 1]],
+  };
+  const t = tables[type] || tables.cave;
+  const out = [];
+  const n = type === 'starter_cave' ? t.length : 3 + Math.floor(rnd() * 4);
+  for (let i = 0; i < n; i++) {
+    const [name, max] = type === 'starter_cave' ? t[i] : t[Math.floor(rnd() * t.length)];
+    out.push([name, Math.max(1, Math.ceil(rnd() * max))]);
+  }
+  return out;
+}
+
+export function setGenRef(g) { G = g; }
+export { CELL };

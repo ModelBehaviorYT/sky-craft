@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#1b1410">
+<title>Sky Craft</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Cinzel:wght@500;700&family=Pixelify+Sans:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" } }</script>
+</head>
+<body>
+<canvas id="game"></canvas>
+
+<!-- ===== MAIN MENU ===== -->
+<div id="menu" class="screen">
+  <div class="sky-bg">
+    <div class="sun"></div>
+    <div class="cloud c1"></div><div class="cloud c2"></div><div class="cloud c3"></div><div class="cloud c4"></div>
+    <div class="mountains m1"></div><div class="mountains m2"></div>
+    <div class="castle-sil"></div>
+    <div class="ground-strip"></div>
+  </div>
+  <div class="menu-inner">
+    <h1 class="title"><span>SKY</span><span>CRAFT</span></h1>
+    <div class="subtitle">A medieval survival world</div>
+    <div class="menu-buttons">
+      <button class="mbtn" id="btnPlay">Play</button>
+      <button class="mbtn" id="btnSettings">Settings</button>
+    </div>
+    <div class="dedication">Made for <b>HERYTTESTIMONY</b></div>
+  </div>
+</div>
+
+<!-- ===== WORLD SELECT ===== -->
+<div id="worlds" class="screen hidden">
+  <div class="panel">
+    <h2>Play</h2>
+    <button class="mbtn" id="btnContinue">Continue World</button>
+    <button class="mbtn" id="btnNew">New World</button>
+    <label class="seedrow">Seed <input id="seedInput" placeholder="random"></label>
+    <button class="mbtn small" id="btnWorldsBack">Back</button>
+  </div>
+</div>
+
+<!-- ===== SETTINGS ===== -->
+<div id="settings" class="screen hidden">
+  <div class="panel wide">
+    <h2>Settings <small id="settingsCount"></small></h2>
+    <div class="tabs" id="settingsTabs"></div>
+    <div class="settings-list" id="settingsList"></div>
+    <div class="row-btns">
+      <button class="mbtn small" id="btnResetSettings">Reset</button>
+      <button class="mbtn small" id="btnSettingsBack">Done</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== LOADING ===== -->
+<div id="loading" class="screen hidden"><div class="panel"><h2>Building the world…</h2><div class="bar"><div id="loadBar"></div></div><div id="loadTip" class="tip"></div></div></div>
+
+<!-- ===== HUD ===== -->
+<div id="hud" class="hidden">
+  <div id="crosshair"></div>
+  <div id="vignette"></div>
+  <div id="water-overlay"></div>
+  <div id="info"></div>
+  <div id="toast"></div>
+  <div id="bossbar" class="hidden"><div class="bname"></div><div class="btrack"><div class="bfill"></div></div></div>
+  <div id="stats">
+    <div id="hearts" class="iconrow"></div>
+    <div id="hunger" class="iconrow"></div>
+    <div id="xp"><div id="xpfill"></div><span id="xplevel">0</span></div>
+  </div>
+  <div id="hotbar"></div>
+  <div id="itemname"></div>
+  <div id="chat"></div>
+  <div id="rotateHint" onclick="this.remove()">Turn your phone sideways for the best view ✕</div>
+  <!-- mobile controls -->
+  <div id="touch" class="hidden">
+    <div id="dpad">
+      <button data-k="f" class="dp up">▲</button>
+      <button data-k="l" class="dp left">◀</button>
+      <button data-k="sneak" class="dp mid" id="sneakBtn">SNEAK</button>
+      <button data-k="r" class="dp right">▶</button>
+      <button data-k="b" class="dp down">▼</button>
+    </div>
+    <button id="jumpBtn" class="tbtn">JUMP</button>
+    <button id="breakBtn" class="tbtn">⛏</button>
+    <button id="placeBtn" class="tbtn">✋</button>
+    <button id="invBtn" class="tbtn small">🎒</button>
+    <button id="pauseBtn" class="tbtn small">❚❚</button>
+    <button id="viewBtn" class="tbtn small">👁</button>
+  </div>
+</div>
+
+<!-- ===== INVENTORY / CRAFTING / CONTAINER ===== -->
+<div id="inventory" class="screen hidden">
+  <div class="panel inv">
+    <div class="inv-cols">
+      <div>
+        <h3 id="containerTitle" class="hidden">Chest</h3>
+        <div id="containerGrid" class="grid hidden"></div>
+        <h3>Inventory</h3>
+        <div id="invGrid" class="grid"></div>
+        <div id="invHotbar" class="grid hotrow"></div>
+      </div>
+      <div class="craft">
+        <h3>Crafting <small id="stationLabel"></small></h3>
+        <div id="recipeList"></div>
+      </div>
+    </div>
+    <div id="cursorItem"></div>
+    <button class="mbtn small" id="btnCloseInv">Close</button>
+  </div>
+</div>
+
+<!-- ===== PAUSE / DEATH ===== -->
+<div id="pause" class="screen hidden">
+  <div class="panel">
+    <h2>Paused</h2>
+    <button class="mbtn" id="btnResume">Resume</button>
+    <button class="mbtn" id="btnPauseSettings">Settings</button>
+    <button class="mbtn" id="btnSaveQuit">Save &amp; Quit</button>
+  </div>
+</div>
+<div id="death" class="screen hidden">
+  <div class="panel red">
+    <h2>You Died</h2>
+    <div id="deathMsg"></div>
+    <button class="mbtn" id="btnRespawn">Respawn</button>
+    <button class="mbtn small" id="btnDeathQuit">Main Menu</button>
+  </div>
+</div>
+
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
