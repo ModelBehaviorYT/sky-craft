@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="theme-color" content="#1b1410">
-<title>Sky Craft</title>
+<meta name="theme-color" content="#141024">
+<title>Sky Craft — SURGE Engine</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Cinzel:wght@500;700&family=Pixelify+Sans:wght@400;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
@@ -18,15 +18,21 @@
 <!-- ===== MAIN MENU ===== -->
 <div id="menu" class="screen">
   <div class="sky-bg">
+    <div class="aurora a1"></div>
+    <div class="aurora a2"></div>
+    <div class="stars-bg"></div>
     <div class="sun"></div>
+    <div class="motes-bg"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
     <div class="cloud c1"></div><div class="cloud c2"></div><div class="cloud c3"></div><div class="cloud c4"></div>
     <div class="mountains m1"></div><div class="mountains m2"></div>
     <div class="castle-sil"></div>
     <div class="ground-strip"></div>
   </div>
   <div class="menu-inner">
+    <div class="engine-crest">✦ POWERED BY <b>SURGE ENGINE</b> 1.0 ✦</div>
     <h1 class="title"><span>SKY</span><span>CRAFT</span></h1>
-    <div class="subtitle">A medieval survival world</div>
+    <div class="subtitle">A Mystical Medieval Sandbox</div>
+    <button class="daily-pill" id="btnMenuDaily">✨ Daily Realm Update · <span id="menuDailyName">Today's Theme</span></button>
     <div class="menu-buttons">
       <button class="mbtn" id="btnPlay">Play</button>
       <button class="mbtn" id="btnSettings">Settings</button>
@@ -38,15 +44,51 @@
 <!-- ===== WORLD SELECT ===== -->
 <div id="worlds" class="screen hidden">
   <div class="panel">
-    <h2>Play</h2>
+    <h2>Enter the Realm</h2>
+    <div class="mode-switch" id="modeSwitch">
+      <button class="mode-btn on" data-mode="survival" id="modeSurvival">⚔️ Survival</button>
+      <button class="mode-btn" data-mode="creative" id="modeCreative">✨ Creative</button>
+    </div>
+    <div class="mode-hint" id="modeHint">10 hearts, 10 hunger, start with nothing &amp; craft your way up.</div>
     <button class="mbtn" id="btnContinue">Continue World</button>
     <button class="mbtn" id="btnNew">New World</button>
+    <button class="mbtn mystic small" id="btnDailyWorld">✨ Play Today's Daily Seed</button>
     <label class="seedrow">Seed <input id="seedInput" placeholder="random"></label>
     <button class="mbtn small" id="btnWorldsBack">Back</button>
   </div>
 </div>
 
-<!-- ===== SETTINGS ===== -->
+<!-- ===== DAILY REALM CHRONICLES ===== -->
+<div id="dailyModal" class="screen hidden">
+  <div class="panel wide mystic-panel">
+    <h2>✨ Daily Realm Update <small id="dailyDateLabel"></small></h2>
+    <div class="daily-hero">
+      <div class="daily-title" id="dailyThemeTitle"></div>
+      <div class="daily-sub" id="dailyThemeSub"></div>
+      <div class="daily-meta">
+        <span id="dailyBlessing"></span>
+        <span id="dailyStreak"></span>
+      </div>
+    </div>
+    <div class="daily-cols">
+      <div class="daily-box">
+        <h3>🎁 Today's Mystical Gift</h3>
+        <div id="dailyGiftName" class="daily-gift-name"></div>
+        <div id="dailyGiftItems" class="daily-gift-list"></div>
+        <button class="mbtn mystic small" id="btnClaimDaily">Claim Today's Gift</button>
+      </div>
+      <div class="daily-box">
+        <h3>📜 Today's Quests</h3>
+        <div id="dailyQuestList"></div>
+      </div>
+    </div>
+    <div class="row-btns">
+      <button class="mbtn small" id="btnDailyClose">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== SETTINGS (75) ===== -->
 <div id="settings" class="screen hidden">
   <div class="panel wide">
     <h2>Settings <small id="settingsCount"></small></h2>
@@ -60,7 +102,14 @@
 </div>
 
 <!-- ===== LOADING ===== -->
-<div id="loading" class="screen hidden"><div class="panel"><h2>Building the world…</h2><div class="bar"><div id="loadBar"></div></div><div id="loadTip" class="tip"></div></div></div>
+<div id="loading" class="screen hidden">
+  <div class="panel">
+    <h2>Awakening the Realm…</h2>
+    <div class="surge-load">SURGE Engine · 32×32 Mystical Worldgen</div>
+    <div class="bar"><div id="loadBar"></div></div>
+    <div id="loadTip" class="tip"></div>
+  </div>
+</div>
 
 <!-- ===== HUD ===== -->
 <div id="hud" class="hidden">
@@ -68,6 +117,7 @@
   <div id="vignette"></div>
   <div id="water-overlay"></div>
   <div id="info"></div>
+  <div id="modeBadge" class="hidden"></div>
   <div id="toast"></div>
   <div id="bossbar" class="hidden"><div class="bname"></div><div class="btrack"><div class="bfill"></div></div></div>
   <div id="stats">
@@ -91,16 +141,19 @@
     <button id="jumpBtn" class="tbtn">JUMP</button>
     <button id="breakBtn" class="tbtn">⛏</button>
     <button id="placeBtn" class="tbtn">✋</button>
+    <button id="flyBtn" class="tbtn small hidden">FLY</button>
+    <button id="flyDownBtn" class="tbtn small hidden">▼</button>
     <button id="invBtn" class="tbtn small">🎒</button>
     <button id="pauseBtn" class="tbtn small">❚❚</button>
     <button id="viewBtn" class="tbtn small">👁</button>
+    <button id="hudDailyBtn" class="tbtn small">✨</button>
   </div>
 </div>
 
-<!-- ===== INVENTORY / CRAFTING / CONTAINER ===== -->
+<!-- ===== INVENTORY / CRAFTING / CREATIVE CATALOG ===== -->
 <div id="inventory" class="screen hidden">
   <div class="panel inv">
-    <div class="inv-cols">
+    <div id="survivalInv" class="inv-cols">
       <div>
         <h3 id="containerTitle" class="hidden">Chest</h3>
         <div id="containerGrid" class="grid hidden"></div>
@@ -113,8 +166,23 @@
         <div id="recipeList"></div>
       </div>
     </div>
+
+    <div id="creativeInv" class="hidden">
+      <div class="creative-head">
+        <h3>✨ Creative Catalog <small id="creativeCount"></small></h3>
+        <input id="creativeSearch" type="search" placeholder="Search blocks, woods, crystals, spawn eggs…">
+        <button class="mbtn small" id="btnClearHotbar">Clear Hotbar</button>
+      </div>
+      <div class="tabs" id="creativeTabs"></div>
+      <div id="creativeGrid" class="creative-grid"></div>
+      <h3>Hotbar <small>(Click to place or Shift-click catalog items)</small></h3>
+      <div id="creativeHotbar" class="grid hotrow"></div>
+    </div>
+
     <div id="cursorItem"></div>
-    <button class="mbtn small" id="btnCloseInv">Close</button>
+    <div class="row-btns">
+      <button class="mbtn small" id="btnCloseInv">Close</button>
+    </div>
   </div>
 </div>
 
@@ -122,11 +190,18 @@
 <div id="pause" class="screen hidden">
   <div class="panel">
     <h2>Paused</h2>
-    <button class="mbtn" id="btnResume">Resume</button>
-    <button class="mbtn" id="btnPauseSettings">Settings</button>
-    <button class="mbtn" id="btnSaveQuit">Save &amp; Quit</button>
+    <div class="surge-load">SURGE Engine v1.0</div>
+    <div class="pause-btns">
+      <button class="mbtn" id="btnResume">Resume</button>
+      <button class="mbtn mystic" id="btnSwitchMode">Switch to Creative</button>
+      <button class="mbtn mystic hidden" id="btnCycleSky">🌌 Cycle Sky: Twilight</button>
+      <button class="mbtn" id="btnPauseDaily">✨ Daily Realm Update</button>
+      <button class="mbtn" id="btnPauseSettings">Settings</button>
+      <button class="mbtn" id="btnSaveQuit">Save &amp; Quit</button>
+    </div>
   </div>
 </div>
+
 <div id="death" class="screen hidden">
   <div class="panel red">
     <h2>You Died</h2>

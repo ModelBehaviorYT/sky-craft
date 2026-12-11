@@ -1,86 +1,222 @@
-// Block + item registry and the procedural 32x32 medieval texture atlas.
+// SURGE Block, Item & Spawn-Egg Registry + Upgraded 32x32 Medieval & Mystical Texture Atlas.
 import { mulberry32 } from './noise.js';
 
 export const TILE = 32;
 export const ATLAS_COLS = 16;
 
-// ---------- shapes (boxes in 0..1 block space) ----------
+// ---------- 3D Custom Block Shapes (boxes in 0..1 block space) ----------
 export const SHAPES = {
   cube: null,
   slab: [[0, 0, 0, 1, 0.5, 1]],
   vslab: [[0, 0, 0, 1, 1, 0.5]],
+  stairs: [[0, 0, 0, 1, 0.5, 1], [0, 0.5, 0.5, 1, 1, 1]],
   cross: 'cross',
-  chair: [[0.15, 0.45, 0.15, 0.85, 0.55, 0.85], [0.15, 0, 0.15, 0.25, 0.45, 0.25], [0.75, 0, 0.15, 0.85, 0.45, 0.25],
-    [0.15, 0, 0.75, 0.25, 0.45, 0.85], [0.75, 0, 0.75, 0.85, 0.45, 0.85], [0.15, 0.55, 0.75, 0.85, 1.1, 0.85]],
-  table: [[0, 0.85, 0, 1, 1, 1], [0.08, 0, 0.08, 0.2, 0.85, 0.2], [0.8, 0, 0.08, 0.92, 0.85, 0.2],
-    [0.08, 0, 0.8, 0.2, 0.85, 0.92], [0.8, 0, 0.8, 0.92, 0.85, 0.92]],
-  books: [[0.15, 0, 0.2, 0.85, 0.12, 0.8], [0.2, 0.12, 0.25, 0.8, 0.22, 0.75], [0.25, 0.22, 0.3, 0.75, 0.3, 0.7]],
-  lantern: [[0.3, 0, 0.3, 0.7, 0.5, 0.7], [0.38, 0.5, 0.38, 0.62, 0.62, 0.62]],
-  torch: [[0.44, 0, 0.44, 0.56, 0.65, 0.56]],
-  campfire: [[0, 0, 0.2, 1, 0.2, 0.4], [0, 0, 0.6, 1, 0.2, 0.8], [0.2, 0.2, 0, 0.4, 0.4, 1], [0.6, 0.2, 0, 0.8, 0.4, 1]],
+  chair: [
+    [0.14, 0.44, 0.14, 0.86, 0.56, 0.86],
+    [0.14, 0, 0.14, 0.26, 0.44, 0.26],
+    [0.74, 0, 0.14, 0.86, 0.44, 0.26],
+    [0.14, 0, 0.74, 0.26, 0.44, 0.86],
+    [0.74, 0, 0.74, 0.86, 0.44, 0.86],
+    [0.14, 0.56, 0.74, 0.86, 1.12, 0.86],
+  ],
+  table: [
+    [0, 0.84, 0, 1, 1, 1],
+    [0.08, 0, 0.08, 0.22, 0.84, 0.22],
+    [0.78, 0, 0.08, 0.92, 0.84, 0.22],
+    [0.08, 0, 0.78, 0.22, 0.84, 0.92],
+    [0.78, 0, 0.78, 0.92, 0.84, 0.92],
+  ],
+  chest: [
+    [0.06, 0, 0.06, 0.94, 0.88, 0.94],
+    [0.42, 0.48, 0.94, 0.58, 0.68, 0.99],
+  ],
+  books: [
+    [0.14, 0, 0.18, 0.86, 0.14, 0.82],
+    [0.2, 0.14, 0.22, 0.82, 0.26, 0.78],
+    [0.26, 0.26, 0.28, 0.76, 0.36, 0.72],
+  ],
+  lantern: [
+    [0.28, 0, 0.28, 0.72, 0.54, 0.72],
+    [0.36, 0.54, 0.36, 0.64, 0.68, 0.64],
+    [0.45, 0.68, 0.45, 0.55, 0.98, 0.55],
+  ],
+  torch: [
+    [0.43, 0, 0.43, 0.57, 0.68, 0.57],
+    [0.41, 0.62, 0.41, 0.59, 0.76, 0.59],
+  ],
+  campfire: [
+    [0.04, 0, 0.18, 0.96, 0.2, 0.38],
+    [0.04, 0, 0.62, 0.96, 0.2, 0.82],
+    [0.18, 0.18, 0.04, 0.38, 0.38, 0.96],
+    [0.62, 0.18, 0.04, 0.82, 0.38, 0.96],
+    [0.32, 0.12, 0.32, 0.68, 0.44, 0.68],
+  ],
+  crystal: [
+    [0.36, 0, 0.36, 0.64, 0.92, 0.64],
+    [0.16, 0, 0.42, 0.38, 0.58, 0.66],
+    [0.6, 0, 0.24, 0.82, 0.66, 0.48],
+    [0.46, 0, 0.62, 0.72, 0.48, 0.84],
+  ],
+  altar: [
+    [0.08, 0, 0.08, 0.92, 0.22, 0.92],
+    [0.2, 0.22, 0.2, 0.8, 0.72, 0.8],
+    [0.06, 0.72, 0.06, 0.94, 0.88, 0.94],
+    [0.3, 0.96, 0.26, 0.7, 1.12, 0.74],
+  ],
+  cauldron: [
+    [0.1, 0, 0.1, 0.9, 0.16, 0.9],
+    [0.08, 0.16, 0.08, 0.22, 0.86, 0.92],
+    [0.78, 0.16, 0.08, 0.92, 0.86, 0.92],
+    [0.22, 0.16, 0.08, 0.78, 0.86, 0.22],
+    [0.22, 0.16, 0.78, 0.78, 0.86, 0.92],
+    [0.2, 0.62, 0.2, 0.8, 0.74, 0.8],
+  ],
+  brazier: [
+    [0.24, 0, 0.24, 0.76, 0.46, 0.76],
+    [0.1, 0.46, 0.1, 0.9, 0.76, 0.9],
+    [0.22, 0.76, 0.22, 0.78, 0.92, 0.78],
+  ],
   carpet: [[0, 0, 0, 1, 0.07, 1]],
   cactus: [[0.07, 0, 0.07, 0.93, 1, 0.93]],
-  fence: [[0.38, 0, 0.38, 0.62, 1, 0.62]],
+  fence: [[0.36, 0, 0.36, 0.64, 1, 0.64]],
 };
 
-// ---------- texture painters ----------
-function hexToRgb(h) { const n = parseInt(h.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; }
+// ---------- 32x32 Texture Painter ----------
+function hexToRgb(h) {
+  const n = parseInt(h.slice(1), 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
 function clamp(v) { return v < 0 ? 0 : v > 255 ? 255 : v | 0; }
 
 class Painter {
-  constructor(ctx, ox, oy, seed) { this.ctx = ctx; this.ox = ox; this.oy = oy; this.r = mulberry32(seed); this.img = ctx.createImageData(TILE, TILE); }
-  px(x, y, c, a = 255) {
-    x = ((x % TILE) + TILE) % TILE; y = ((y % TILE) + TILE) % TILE;
-    const i = (y * TILE + x) * 4, d = this.img.data;
-    if (a >= 255) { d[i] = clamp(c[0]); d[i + 1] = clamp(c[1]); d[i + 2] = clamp(c[2]); d[i + 3] = 255; }
-    else { const t = a / 255; d[i] = clamp(d[i] * (1 - t) + c[0] * t); d[i + 1] = clamp(d[i + 1] * (1 - t) + c[1] * t); d[i + 2] = clamp(d[i + 2] * (1 - t) + c[2] * t); d[i + 3] = Math.max(d[i + 3], a); }
+  constructor(ctx, ox, oy, seed) {
+    this.ctx = ctx; this.ox = ox; this.oy = oy;
+    this.r = mulberry32(seed);
+    this.img = ctx.createImageData(TILE, TILE);
   }
-  get(x, y) { x = ((x % TILE) + TILE) % TILE; y = ((y % TILE) + TILE) % TILE; const i = (y * TILE + x) * 4, d = this.img.data; return [d[i], d[i + 1], d[i + 2], d[i + 3]]; }
+  px(x, y, c, a = 255) {
+    x = ((x % TILE) + TILE) % TILE;
+    y = ((y % TILE) + TILE) % TILE;
+    const i = (y * TILE + x) * 4, d = this.img.data;
+    if (a >= 255) {
+      d[i] = clamp(c[0]); d[i + 1] = clamp(c[1]); d[i + 2] = clamp(c[2]); d[i + 3] = 255;
+    } else {
+      const t = a / 255;
+      d[i] = clamp(d[i] * (1 - t) + c[0] * t);
+      d[i + 1] = clamp(d[i + 1] * (1 - t) + c[1] * t);
+      d[i + 2] = clamp(d[i + 2] * (1 - t) + c[2] * t);
+      d[i + 3] = Math.max(d[i + 3], a);
+    }
+  }
+  get(x, y) {
+    x = ((x % TILE) + TILE) % TILE;
+    y = ((y % TILE) + TILE) % TILE;
+    const i = (y * TILE + x) * 4, d = this.img.data;
+    return [d[i], d[i + 1], d[i + 2], d[i + 3]];
+  }
   shade(c, v) { return [c[0] + v, c[1] + v, c[2] + v]; }
   noise(base, vari, alpha = 255) {
     const c = hexToRgb(base);
-    for (let y = 0; y < TILE; y++) for (let x = 0; x < TILE; x++) { const v = (this.r() - 0.5) * vari; this.px(x, y, this.shade(c, v), alpha); }
+    for (let y = 0; y < TILE; y++) for (let x = 0; x < TILE; x++) {
+      const wave = Math.sin(x * 0.45 + y * 0.35) * (vari * 0.18);
+      const v = (this.r() - 0.5) * vari + wave;
+      this.px(x, y, this.shade(c, v), alpha);
+    }
   }
   speckle(col, count, size = 1, alpha = 255) {
     const c = hexToRgb(col);
-    for (let k = 0; k < count; k++) { const x = (this.r() * TILE) | 0, y = (this.r() * TILE) | 0; for (let a = 0; a < size; a++) for (let b = 0; b < size; b++) this.px(x + a, y + b, this.shade(c, (this.r() - 0.5) * 20), alpha); }
-  }
-  blobs(col, count, rad) {
-    const c = hexToRgb(col);
     for (let k = 0; k < count; k++) {
-      const cx = 3 + this.r() * (TILE - 6), cy = 3 + this.r() * (TILE - 6), rr = rad * (0.6 + this.r() * 0.6);
-      for (let y = -4; y <= 4; y++) for (let x = -4; x <= 4; x++) {
-        const d = Math.hypot(x, y); if (d < rr) { const v = (rr - d) * 14 - 10 + (this.r() - 0.5) * 20; this.px((cx + x) | 0, (cy + y) | 0, this.shade(c, v)); }
-      }
-      this.px(cx | 0, cy | 0, this.shade(c, 60));
+      const x = (this.r() * TILE) | 0, y = (this.r() * TILE) | 0;
+      for (let a = 0; a < size; a++) for (let b = 0; b < size; b++)
+        this.px(x + a, y + b, this.shade(c, (this.r() - 0.5) * 20), alpha);
     }
   }
-  rect(x0, y0, w, h, col, vari = 0) { const c = typeof col === 'string' ? hexToRgb(col) : col; for (let y = y0; y < y0 + h; y++) for (let x = x0; x < x0 + w; x++) this.px(x, y, this.shade(c, (this.r() - 0.5) * vari)); }
-  border(col, vari = 10) { const c = hexToRgb(col); for (let i = 0; i < TILE; i++) { this.px(i, 0, this.shade(c, (this.r() - .5) * vari)); this.px(i, TILE - 1, this.shade(c, (this.r() - .5) * vari)); this.px(0, i, this.shade(c, (this.r() - .5) * vari)); this.px(TILE - 1, i, this.shade(c, (this.r() - .5) * vari)); } }
+  blobs(col, count, rad, glow = false) {
+    const c = hexToRgb(col);
+    for (let k = 0; k < count; k++) {
+      const cx = 3 + this.r() * (TILE - 6), cy = 3 + this.r() * (TILE - 6);
+      const rr = rad * (0.65 + this.r() * 0.55);
+      for (let y = -4; y <= 4; y++) for (let x = -4; x <= 4; x++) {
+        const d = Math.hypot(x, y);
+        if (d < rr) {
+          const v = (rr - d) * 18 - 14 + (this.r() - 0.5) * 18 - (x + y) * 3;
+          this.px((cx + x) | 0, (cy + y) | 0, this.shade(c, v));
+        } else if (d < rr + 0.9) {
+          this.px((cx + x) | 0, (cy + y) | 0, this.shade(this.get((cx + x) | 0, (cy + y) | 0), -22));
+        }
+      }
+      this.px((cx - 0.5) | 0, (cy - 0.5) | 0, this.shade(c, glow ? 95 : 68));
+    }
+  }
+  rect(x0, y0, w, h, col, vari = 0) {
+    const c = typeof col === 'string' ? hexToRgb(col) : col;
+    for (let y = y0; y < y0 + h; y++) for (let x = x0; x < x0 + w; x++)
+      this.px(x, y, this.shade(c, (this.r() - 0.5) * vari));
+  }
+  border(col, vari = 10) {
+    const c = hexToRgb(col);
+    for (let i = 0; i < TILE; i++) {
+      this.px(i, 0, this.shade(c, (this.r() - 0.5) * vari));
+      this.px(i, TILE - 1, this.shade(c, (this.r() - 0.5) * vari));
+      this.px(0, i, this.shade(c, (this.r() - 0.5) * vari));
+      this.px(TILE - 1, i, this.shade(c, (this.r() - 0.5) * vari));
+    }
+  }
   bevel(x0, y0, w, h, light, dark) {
-    for (let x = x0; x < x0 + w; x++) { this.px(x, y0, this.shade(this.get(x, y0), light)); this.px(x, y0 + h - 1, this.shade(this.get(x, y0 + h - 1), dark)); }
-    for (let y = y0; y < y0 + h; y++) { this.px(x0, y, this.shade(this.get(x0, y), light)); this.px(x0 + w - 1, y, this.shade(this.get(x0 + w - 1, y), dark)); }
+    for (let x = x0; x < x0 + w; x++) {
+      this.px(x, y0, this.shade(this.get(x, y0), light));
+      this.px(x, y0 + h - 1, this.shade(this.get(x, y0 + h - 1), dark));
+    }
+    for (let y = y0; y < y0 + h; y++) {
+      this.px(x0, y, this.shade(this.get(x0, y), light));
+      this.px(x0 + w - 1, y, this.shade(this.get(x0 + w - 1, y), dark));
+    }
+  }
+  runeGlyph(col, glowCol) {
+    const c = hexToRgb(col), g = hexToRgb(glowCol);
+    // Centered glowing medieval diamond-and-bar arcane sigil
+    const pts = [
+      [16, 5], [15, 6], [17, 6], [14, 7], [18, 7], [13, 8], [19, 8],
+      [16, 8], [16, 9], [16, 10], [16, 11], [16, 12], [16, 13], [16, 14], [16, 15],
+      [16, 16], [16, 17], [16, 18], [16, 19], [16, 20], [16, 21], [16, 22], [16, 23],
+      [12, 12], [13, 13], [14, 14], [15, 15], [17, 15], [18, 14], [19, 13], [20, 12],
+      [11, 16], [12, 16], [13, 16], [19, 16], [20, 16], [21, 16],
+      [13, 20], [14, 21], [15, 22], [17, 22], [18, 21], [19, 20],
+      [15, 25], [16, 26], [17, 25],
+    ];
+    for (const [x, y] of pts) {
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+        if (dx || dy) this.px(x + dx, y + dy, c, 90);
+      }
+    }
+    for (const [x, y] of pts) this.px(x, y, g);
   }
   clear() { this.img.data.fill(0); }
   done() { this.ctx.putImageData(this.img, this.ox, this.oy); }
 }
 
-// stone-like cobble: voronoi cells with dark mortar
-function cobble(p, base, mortar, cells = 9, vari = 30) {
+// ---------- Enhanced Medieval 32x32 Procedural Generators ----------
+function cobble(p, base, mortar, cells = 10, vari = 34) {
   const c = hexToRgb(base), m = hexToRgb(mortar);
-  const pts = []; for (let i = 0; i < cells; i++) pts.push([p.r() * TILE, p.r() * TILE, (p.r() - 0.5) * vari]);
+  const pts = [];
+  for (let i = 0; i < cells; i++) pts.push([p.r() * TILE, p.r() * TILE, (p.r() - 0.5) * vari]);
   for (let y = 0; y < TILE; y++) for (let x = 0; x < TILE; x++) {
-    let d1 = 1e9, d2 = 1e9, best = 0;
+    let d1 = 1e9, d2 = 1e9, best = 0, bdy = 0, bdx = 0;
     for (let i = 0; i < pts.length; i++) for (let ox = -1; ox <= 1; ox++) for (let oy = -1; oy <= 1; oy++) {
       const dx = x - pts[i][0] - ox * TILE, dy = y - pts[i][1] - oy * TILE, d = dx * dx + dy * dy;
-      if (d < d1) { d2 = d1; d1 = d; best = i; } else if (d < d2) d2 = d;
+      if (d < d1) { d2 = d1; d1 = d; best = i; bdx = dx; bdy = dy; }
+      else if (d < d2) d2 = d;
     }
     const edge = Math.sqrt(d2) - Math.sqrt(d1);
-    if (edge < 1.3) p.px(x, y, p.shade(m, (p.r() - 0.5) * 12));
-    else p.px(x, y, p.shade(c, pts[best][2] + (p.r() - 0.5) * 18 + (edge < 2.5 ? 12 : 0)));
+    if (edge < 1.35) p.px(x, y, p.shade(m, (p.r() - 0.5) * 14));
+    else {
+      const rim = edge < 2.6 ? (bdy < 0 ? 18 : -14) : 0;
+      p.px(x, y, p.shade(c, pts[best][2] + rim + (p.r() - 0.5) * 16));
+    }
   }
 }
-function bricks(p, base, mortar, bw = 16, bh = 8, vari = 26) {
+
+function bricks(p, base, mortar, bw = 16, bh = 8, vari = 28) {
   const c = hexToRgb(base), m = hexToRgb(mortar);
   for (let row = 0; row < TILE / bh; row++) {
     const off = (row % 2) * (bw / 2);
@@ -90,474 +226,741 @@ function bricks(p, base, mortar, bw = 16, bh = 8, vari = 26) {
         if (x < 0 || x >= TILE) continue;
         const edge = (y === y0) || (x === x0);
         if (edge) p.px(x, y, p.shade(m, (p.r() - 0.5) * 10));
-        else { let v = shade + (p.r() - 0.5) * 16; if (y === y0 + 1 || x === x0 + 1) v += 14; if (y === y0 + bh - 1) v -= 14; p.px(x, y, p.shade(c, v)); }
+        else {
+          let v = shade + (p.r() - 0.5) * 14;
+          if (y === y0 + 1) v += 18;
+          if (x === x0 + 1) v += 10;
+          if (y === y0 + bh - 1) v -= 18;
+          if (x === x0 + bw - 1) v -= 10;
+          p.px(x, y, p.shade(c, v));
+        }
       }
     }
   }
 }
+
 function planks(p, base, dark, nails = true) {
   const c = hexToRgb(base), d = hexToRgb(dark);
   const rows = 4, h = TILE / rows;
   for (let r = 0; r < rows; r++) {
-    const shade = (p.r() - 0.5) * 22, seam = (p.r() * TILE) | 0;
+    const shade = (p.r() - 0.5) * 24, seam = (p.r() * TILE) | 0;
     for (let y = r * h; y < (r + 1) * h; y++) for (let x = 0; x < TILE; x++) {
-      if (y === r * h) { p.px(x, y, p.shade(d, -10)); continue; }
-      const grain = Math.sin((x + r * 7) * 0.5 + Math.sin(y * 1.7 + r) * 1.4) * 7;
+      if (y === r * h) { p.px(x, y, p.shade(d, -14)); continue; }
+      const grain = Math.sin((x + r * 7) * 0.45 + Math.sin(y * 1.6 + r) * 1.6) * 9;
       let v = shade + grain + (p.r() - 0.5) * 10;
-      if (y === (r + 1) * h - 1) v -= 16;
-      if (x === seam) { p.px(x, y, p.shade(d, 0)); continue; }
+      if (y === r * h + 1) v += 14;
+      if (y === (r + 1) * h - 1) v -= 18;
+      if (x === seam) { p.px(x, y, p.shade(d, -4)); continue; }
+      if (x === (seam + 1) % TILE) v += 10;
       p.px(x, y, p.shade(c, v));
     }
-    if (nails) { p.px((seam + 3) % TILE, r * h + 3, [40, 36, 34]); p.px((seam - 3 + TILE) % TILE, r * h + 3, [40, 36, 34]); }
-  }
-}
-function bark(p, base, dark, light) {
-  const c = hexToRgb(base), d = hexToRgb(dark), l = hexToRgb(light);
-  for (let x = 0; x < TILE; x++) {
-    const col = (p.r() - 0.5) * 20; let run = 0;
-    for (let y = 0; y < TILE; y++) {
-      const ridge = Math.sin(x * 1.3 + Math.sin(y * 0.3 + x) * 1.5);
-      if (ridge > 0.75) p.px(x, y, p.shade(d, (p.r() - .5) * 10));
-      else if (ridge < -0.7) p.px(x, y, p.shade(l, (p.r() - .5) * 10));
-      else p.px(x, y, p.shade(c, col + (p.r() - 0.5) * 14));
-      run++;
+    if (nails) {
+      p.px((seam + 3) % TILE, r * h + 3, [34, 30, 28]);
+      p.px((seam + 3) % TILE, r * h + 4, [72, 66, 60]);
+      p.px((seam - 3 + TILE) % TILE, r * h + 3, [34, 30, 28]);
+      p.px((seam - 3 + TILE) % TILE, r * h + 4, [72, 66, 60]);
     }
   }
 }
-function birchBark(p) {
-  p.noise('#e4ddcf', 14);
-  for (let k = 0; k < 14; k++) { const x = (p.r() * TILE) | 0, y = (p.r() * TILE) | 0, w = 2 + (p.r() * 6) | 0; for (let i = 0; i < w; i++) { p.px(x + i, y, [40, 38, 36]); if (p.r() < .5) p.px(x + i, y + 1, [70, 66, 60]); } }
+
+function bark(p, base, dark, light, glowVein = null) {
+  const c = hexToRgb(base), d = hexToRgb(dark), l = hexToRgb(light);
+  const gv = glowVein ? hexToRgb(glowVein) : null;
+  for (let x = 0; x < TILE; x++) {
+    const col = (p.r() - 0.5) * 22;
+    for (let y = 0; y < TILE; y++) {
+      const ridge = Math.sin(x * 1.25 + Math.sin(y * 0.28 + x * 0.6) * 1.6);
+      if (ridge > 0.72) p.px(x, y, gv && ((x + y) % 5 === 0) ? gv : p.shade(d, (p.r() - 0.5) * 12));
+      else if (ridge < -0.68) p.px(x, y, p.shade(l, (p.r() - 0.5) * 14));
+      else p.px(x, y, p.shade(c, col + (p.r() - 0.5) * 14));
+    }
+  }
 }
+
+function birchBark(p) {
+  p.noise('#eae3d5', 14);
+  for (let k = 0; k < 16; k++) {
+    const x = (p.r() * TILE) | 0, y = (p.r() * TILE) | 0, w = 2 + ((p.r() * 7) | 0);
+    for (let i = 0; i < w; i++) {
+      p.px(x + i, y, [38, 36, 34]);
+      if (p.r() < 0.55) p.px(x + i, y + 1, [76, 72, 64]);
+    }
+  }
+}
+
+function bambooBark(p) {
+  p.noise('#5c9638', 14);
+  for (let x = 0; x < TILE; x += 8) for (let y = 0; y < TILE; y++) {
+    p.px(x, y, [46, 82, 28]);
+    p.px(x + 1, y, [118, 174, 72]);
+  }
+  for (const y of [7, 15, 23, 31]) for (let x = 0; x < TILE; x++) {
+    p.px(x, y, [164, 186, 108]);
+    p.px(x, (y + 1) % TILE, [52, 84, 30]);
+  }
+}
+
 function rings(p, outer, inner, core) {
   const o = hexToRgb(outer), i = hexToRgb(inner), cc = core ? hexToRgb(core) : null;
   for (let y = 0; y < TILE; y++) for (let x = 0; x < TILE; x++) {
     const dx = x - 15.5, dy = y - 15.5, d = Math.max(Math.abs(dx), Math.abs(dy)) + Math.hypot(dx, dy) * 0.25;
-    if (d > 17) { p.px(x, y, p.shade(o, (p.r() - .5) * 20)); continue; }
-    if (cc && d < 9) { p.px(x, y, p.shade(cc, Math.sin(d * 1.4) * 14 + (p.r() - .5) * 10)); continue; }
-    p.px(x, y, p.shade(i, Math.sin(d * 1.3) * 16 + (p.r() - .5) * 10));
+    if (d > 17) { p.px(x, y, p.shade(o, (p.r() - 0.5) * 20)); continue; }
+    if (cc && d < 9.5) { p.px(x, y, p.shade(cc, Math.sin(d * 1.45) * 16 + (p.r() - 0.5) * 10)); continue; }
+    p.px(x, y, p.shade(i, Math.sin(d * 1.35) * 18 + (p.r() - 0.5) * 10));
   }
 }
-function leaves(p, base, alphaHoles = true, fruit) {
+
+function leaves(p, base, alphaHoles = true, accent) {
   const c = hexToRgb(base);
   for (let y = 0; y < TILE; y++) for (let x = 0; x < TILE; x++) {
     const n = p.r();
-    if (alphaHoles && n < 0.16) continue;
-    const v = (p.r() - 0.5) * 50 + (Math.sin(x * .9) * Math.cos(y * .9)) * 12;
+    if (alphaHoles && n < 0.15) continue;
+    const cl = Math.sin(x * 0.75) * Math.cos(y * 0.75) * 18;
+    const v = (p.r() - 0.5) * 44 + cl;
     p.px(x, y, p.shade(c, v));
   }
-  for (let k = 0; k < 18; k++) { const x = (p.r() * TILE) | 0, y = (p.r() * TILE) | 0; p.px(x, y, p.shade(c, 40)); p.px(x + 1, y, p.shade(c, 25)); }
-  if (fruit) for (let k = 0; k < 2; k++) { const x = (p.r() * 30) | 0, y = (p.r() * 30) | 0; const f = hexToRgb(fruit); p.px(x, y, f); p.px(x + 1, y, f); p.px(x, y + 1, p.shade(f, -30)); p.px(x + 1, y + 1, p.shade(f, -20)); }
-}
-function grassTop(p, base) { p.noise(base, 26); for (let k = 0; k < 90; k++) { const x = (p.r() * TILE) | 0, y = (p.r() * TILE) | 0; const c = hexToRgb(base); p.px(x, y, p.shade(c, p.r() < .5 ? 22 : -22)); } }
-function grassSide(p, base, dirt, snow) {
-  p.noise('#6b4a30', 26); p.speckle('#4e3422', 40); p.speckle('#8a6544', 25);
-  const c = hexToRgb(snow ? '#eef3f7' : base);
-  for (let x = 0; x < TILE; x++) { const h = 5 + ((p.r() * 5) | 0); for (let y = 0; y < h; y++) p.px(x, y, p.shade(c, (p.r() - .5) * 26 - y * 2)); }
-}
-function cross(p, col, kind) {
-  p.clear();
-  const c = hexToRgb(col);
-  if (kind === 'grass') {
-    for (let k = 0; k < 12; k++) { let x = 3 + p.r() * 26, h = 10 + p.r() * 18, lean = (p.r() - .5) * 0.5; for (let y = 0; y < h; y++) p.px((x + lean * y) | 0, TILE - 1 - y, p.shade(c, (p.r() - .5) * 30 + y)); }
-  } else if (kind === 'flower') {
-    for (let y = 0; y < 18; y++) p.px(16, TILE - 1 - y, [70, 120, 50]);
-    p.px(15, 22, [70, 120, 50]); p.px(14, 21, [70, 120, 50]); p.px(17, 25, [70, 120, 50]); p.px(18, 24, [70, 120, 50]);
-    for (let y = -4; y <= 4; y++) for (let x = -4; x <= 4; x++) if (Math.hypot(x, y) < 4.3) p.px(16 + x, 10 + y, p.shade(c, (p.r() - .5) * 30));
-    p.px(16, 10, [240, 210, 80]); p.px(15, 10, [240, 210, 80]);
-  } else if (kind === 'dead') {
-    for (let k = 0; k < 6; k++) { let x = 16, y = 31; const dx = (p.r() - .5) * 1.6; for (let i = 0; i < 16; i++) { p.px(x | 0, y | 0, p.shade(c, (p.r() - .5) * 20)); x += dx; y -= 1; } }
-  } else if (kind === 'mushroom') {
-    for (let y = 0; y < 8; y++) { p.px(15, 31 - y, [225, 215, 190]); p.px(16, 31 - y, [210, 200, 175]); }
-    for (let y = -4; y <= 0; y++) for (let x = -7; x <= 7; x++) if (Math.abs(x) < 7 + y) p.px(16 + x, 23 + y, p.shade(c, (p.r() - .5) * 20 + y * 4));
-    if (col === '#b8332a') for (let k = 0; k < 5; k++) p.px(10 + ((p.r() * 12) | 0), 19 + ((p.r() * 4) | 0), [240, 235, 225]);
-  } else if (kind === 'fern') {
-    for (let y = 0; y < 26; y++) { p.px(16, 31 - y, p.shade(c, -10)); if (y % 3 === 0) for (let i = 1; i < 8 - y / 5; i++) { p.px(16 + i, 31 - y - (i >> 1), c); p.px(16 - i, 31 - y - (i >> 1), c); } }
-  } else if (kind === 'wheat') {
-    for (let k = 0; k < 7; k++) { const x = 3 + k * 4; for (let y = 0; y < 24; y++) p.px(x, 31 - y, p.shade(c, -30 + (p.r() - .5) * 10)); for (let y = 20; y < 30; y++) { p.px(x - 1, 31 - y, c); p.px(x + 1, 31 - y, p.shade(c, 20)); } }
-  } else if (kind === 'cane') {
-    for (const x of [8, 16, 24]) for (let y = 0; y < 32; y++) { p.px(x, y, p.shade(c, y % 8 === 0 ? -40 : 0)); p.px(x + 1, y, p.shade(c, -20)); }
+  for (let k = 0; k < 22; k++) {
+    const x = (p.r() * TILE) | 0, y = (p.r() * TILE) | 0;
+    p.px(x, y, p.shade(c, 42)); p.px(x + 1, y, p.shade(c, 22));
+  }
+  if (accent) {
+    const f = hexToRgb(accent);
+    for (let k = 0; k < 4; k++) {
+      const x = (p.r() * 29) | 0, y = (p.r() * 29) | 0;
+      p.px(x, y, p.shade(f, 25)); p.px(x + 1, y, f);
+      p.px(x, y + 1, p.shade(f, -20)); p.px(x + 1, y + 1, p.shade(f, -10));
+    }
   }
 }
 
-// tile registry: name -> painter
+function grassTop(p, base) {
+  p.noise(base, 28);
+  const c = hexToRgb(base);
+  for (let k = 0; k < 110; k++) {
+    const x = (p.r() * TILE) | 0, y = (p.r() * TILE) | 0;
+    p.px(x, y, p.shade(c, p.r() < 0.5 ? 24 : -22));
+  }
+}
+
+function grassSide(p, base, dirt, snow) {
+  p.noise('#6b4a30', 28); p.speckle('#4a301e', 48); p.speckle('#8f6846', 28);
+  const c = hexToRgb(snow ? '#f0f5fa' : base);
+  for (let x = 0; x < TILE; x++) {
+    const h = 6 + ((p.r() * 5) | 0);
+    for (let y = 0; y < h; y++) {
+      const edgeDark = y === h - 1 ? -18 : 0;
+      p.px(x, y, p.shade(c, (p.r() - 0.5) * 24 - y * 2 + edgeDark));
+    }
+  }
+}
+
+function crystalTex(p, base, highlight, dark) {
+  const c = hexToRgb(base), hi = hexToRgb(highlight), dk = hexToRgb(dark);
+  p.noise(base, 18);
+  for (let y = 0; y < TILE; y++) for (let x = 0; x < TILE; x++) {
+    const facet = ((x * 3 + y * 5) % 16);
+    if (facet < 2) p.px(x, y, hi);
+    else if (facet > 13) p.px(x, y, dk);
+    else if (Math.abs(x - y) < 2) p.px(x, y, p.shade(hi, -10));
+  }
+  p.border(dark, 8);
+  p.bevel(1, 1, 30, 30, 36, -24);
+  p.speckle('#ffffff', 16);
+}
+
+function cross(p, col, kind, glowCol) {
+  p.clear();
+  const c = hexToRgb(col);
+  const gc = glowCol ? hexToRgb(glowCol) : null;
+  if (kind === 'grass') {
+    for (let k = 0; k < 13; k++) {
+      let x = 3 + p.r() * 26, h = 11 + p.r() * 18, lean = (p.r() - 0.5) * 0.5;
+      for (let y = 0; y < h; y++) p.px((x + lean * y) | 0, TILE - 1 - y, p.shade(c, (p.r() - 0.5) * 28 + y));
+    }
+  } else if (kind === 'flower') {
+    for (let y = 0; y < 18; y++) p.px(16, TILE - 1 - y, [66, 126, 52]);
+    p.px(15, 22, [66, 126, 52]); p.px(14, 21, [66, 126, 52]);
+    p.px(17, 25, [66, 126, 52]); p.px(18, 24, [66, 126, 52]);
+    for (let y = -5; y <= 5; y++) for (let x = -5; x <= 5; x++)
+      if (Math.hypot(x, y) < 4.7) p.px(16 + x, 10 + y, p.shade(c, (p.r() - 0.5) * 28));
+    p.px(16, 10, gc || [248, 220, 92]); p.px(15, 10, gc || [248, 220, 92]);
+    if (gc) { p.px(16, 9, [255, 255, 255]); p.px(16, 11, gc); }
+  } else if (kind === 'dead') {
+    for (let k = 0; k < 6; k++) {
+      let x = 16, y = 31; const dx = (p.r() - 0.5) * 1.6;
+      for (let i = 0; i < 16; i++) { p.px(x | 0, y | 0, p.shade(c, (p.r() - 0.5) * 20)); x += dx; y -= 1; }
+    }
+  } else if (kind === 'mushroom') {
+    for (let y = 0; y < 9; y++) { p.px(15, 31 - y, gc ? [180, 245, 255] : [225, 215, 190]); p.px(16, 31 - y, gc ? [140, 220, 245] : [210, 200, 175]); }
+    for (let y = -5; y <= 0; y++) for (let x = -8; x <= 8; x++)
+      if (Math.abs(x) < 8 + y) p.px(16 + x, 22 + y, p.shade(c, (p.r() - 0.5) * 20 + y * 4));
+    const spotCol = gc || (col === '#b8332a' ? [245, 240, 230] : null);
+    if (spotCol) for (let k = 0; k < 6; k++) p.px(10 + ((p.r() * 12) | 0), 18 + ((p.r() * 4) | 0), spotCol);
+  } else if (kind === 'fern') {
+    for (let y = 0; y < 26; y++) {
+      p.px(16, 31 - y, p.shade(c, -10));
+      if (y % 3 === 0) for (let i = 1; i < 9 - y / 5; i++) { p.px(16 + i, 31 - y - (i >> 1), c); p.px(16 - i, 31 - y - (i >> 1), c); }
+    }
+  } else if (kind === 'wheat') {
+    for (let k = 0; k < 7; k++) {
+      const x = 3 + k * 4;
+      for (let y = 0; y < 24; y++) p.px(x, 31 - y, p.shade(c, -30 + (p.r() - 0.5) * 10));
+      for (let y = 20; y < 30; y++) { p.px(x - 1, 31 - y, c); p.px(x + 1, 31 - y, p.shade(c, 22)); }
+    }
+  } else if (kind === 'cane') {
+    for (const x of [8, 16, 24]) for (let y = 0; y < 32; y++) { p.px(x, y, p.shade(c, y % 8 === 0 ? -40 : 0)); p.px(x + 1, y, p.shade(c, -18)); }
+  }
+}
+
+// ---------- Tile Registry ----------
 const TILES = {};
 function T(name, fn) { TILES[name] = fn; }
 
-// natural
-T('grass_top', p => grassTop(p, '#5e8f3a'));
-T('grass_side', p => grassSide(p, '#5e8f3a'));
-T('dirt', p => { p.noise('#6b4a30', 28); p.speckle('#4e3422', 50); p.speckle('#8a6544', 30); p.speckle('#7b7b75', 6, 2); });
-T('stone', p => { p.noise('#7d7a74', 18); for (let k = 0; k < 9; k++) { let x = p.r() * TILE, y = p.r() * TILE; for (let i = 0; i < 6; i++) { p.px(x | 0, y | 0, [96, 92, 88]); x += p.r() * 2; y += p.r() - .3; } } p.speckle('#94918b', 40); p.speckle('#5f5c58', 40); });
-T('cobble', p => cobble(p, '#86827b', '#3e3b38', 10));
-T('mossy_cobble', p => { cobble(p, '#86827b', '#3e3b38', 10); for (let k = 0; k < 120; k++) { const x = (p.r() * 32) | 0, y = (p.r() * 32) | 0; if (Math.sin(x * .3) + Math.cos(y * .25) > .3) p.px(x, y, [80 + p.r() * 30, 115 + p.r() * 30, 50]); } });
-T('bedrock', p => { cobble(p, '#3a3836', '#141313', 14, 50); });
-T('sand', p => { p.noise('#d8c38f', 20); p.speckle('#bfa56f', 70); p.speckle('#efe0b2', 40); });
-T('red_sand', p => { p.noise('#b8693a', 20); p.speckle('#93522c', 60); p.speckle('#d08452', 40); });
-T('sandstone', p => { p.noise('#d4bc85', 14); for (let y = 0; y < 32; y += 8) for (let x = 0; x < 32; x++) { p.px(x, y, [176, 150, 100]); p.px(x, y + 1, [226, 210, 160]); } });
-T('sandstone_bricks', p => bricks(p, '#d4bc85', '#a88e5c', 16, 8, 16));
-T('chiseled_sandstone', p => { p.noise('#d4bc85', 10); p.border('#a88e5c'); for (let i = 6; i < 26; i++) { p.px(i, 6, [150, 120, 75]); p.px(i, 25, [150, 120, 75]); p.px(6, i, [150, 120, 75]); p.px(25, i, [150, 120, 75]); } for (let i = 11; i < 21; i++) { p.px(i, 16, [140, 110, 70]); p.px(16, i, [140, 110, 70]); } });
-T('gravel', p => cobble(p, '#8b8580', '#5b5652', 22, 50));
-T('clay', p => { p.noise('#9ea3ad', 14); p.speckle('#8a8f99', 40); });
-T('snow', p => { p.noise('#eef3f7', 10); p.speckle('#d7e2ec', 50); p.speckle('#ffffff', 30); });
-T('snow_side', p => grassSide(p, '#5e8f3a', null, true));
-T('ice', p => { p.noise('#9cc8ec', 14, 200); for (let k = 0; k < 6; k++) { let x = p.r() * 32, y = p.r() * 32; const dx = p.r() - .5, dy = p.r() - .5; for (let i = 0; i < 12; i++) { p.px(x | 0, y | 0, [220, 240, 255]); x += dx * 2; y += dy * 2; } } });
-T('packed_ice', p => { p.noise('#8fb4dc', 12); for (let k = 0; k < 10; k++) { let x = p.r() * 32, y = p.r() * 32; for (let i = 0; i < 8; i++) { p.px(x | 0, y | 0, [180, 210, 240]); x += p.r() * 2 - 1; y += 1; } } });
-T('blue_ice', p => { p.noise('#6d9fe0', 14); p.speckle('#a9cdf5', 40); });
-T('ice_bricks', p => bricks(p, '#a8cdef', '#6f97c2', 16, 8, 14));
-T('water', p => { p.noise('#2f5f9e', 18, 255); for (let y = 0; y < 32; y += 4) for (let x = 0; x < 32; x++) if (Math.sin(x * .4 + y) > .6) p.px(x, y, [90, 140, 200]); });
-T('lava', p => { p.noise('#d4541c', 30); for (let k = 0; k < 40; k++) { const x = (p.r() * 32) | 0, y = (p.r() * 32) | 0; p.px(x, y, [255, 200, 60]); p.px(x + 1, y, [255, 160, 40]); } p.speckle('#8a2a10', 30, 2); });
-T('obsidian', p => { p.noise('#1b1424', 16); p.speckle('#3b2a55', 40); p.speckle('#5a4580', 8); });
-T('podzol', p => { p.noise('#5a3f24', 30); p.speckle('#7a5530', 70); p.speckle('#3f2c18', 40); });
-T('podzol_side', p => { p.noise('#6b4a30', 26); p.speckle('#4e3422', 40); for (let x = 0; x < 32; x++) { const h = 3 + (p.r() * 4 | 0); for (let y = 0; y < h; y++) p.px(x, y, [90 + p.r() * 20, 63, 36]); } });
-T('dark_grass_top', p => grassTop(p, '#3f6b2c'));
-T('dark_grass_side', p => grassSide(p, '#3f6b2c'));
-T('tundra_top', p => { grassTop(p, '#7d8f5c'); p.speckle('#e9eef2', 40); });
-T('tundra_side', p => grassSide(p, '#7d8f5c'));
-T('granite', p => { p.noise('#9a6b58', 22); p.speckle('#c09080', 60); p.speckle('#5e3f33', 40); });
-T('slate', p => { p.noise('#4a4c52', 14); for (let y = 0; y < 32; y += 5) for (let x = 0; x < 32; x++) p.px(x, y + ((x / 7) | 0) % 2, [38, 40, 44]); });
-T('marble', p => { p.noise('#e8e4dc', 8); for (let k = 0; k < 4; k++) { let x = p.r() * 32, y = 0; for (let i = 0; i < 40; i++) { p.px(x | 0, y | 0, [170, 165, 160]); x += Math.sin(i * .4 + k) * 1.2; y += 0.8; } } });
-T('moss', p => { p.noise('#55702f', 30); p.speckle('#6f8f3e', 60); });
+// Natural terrain
+T('grass_top', p => grassTop(p, '#5d963a'));
+T('grass_side', p => grassSide(p, '#5d963a'));
+T('dirt', p => { p.noise('#6c4b30', 28); p.speckle('#4b311f', 54); p.speckle('#8f6846', 32); p.speckle('#7c7b74', 8, 2); });
+T('stone', p => { p.noise('#807d77', 18); for (let k = 0; k < 11; k++) { let x = p.r() * TILE, y = p.r() * TILE; for (let i = 0; i < 6; i++) { p.px(x | 0, y | 0, [94, 90, 86]); x += p.r() * 2; y += p.r() - 0.3; } } p.speckle('#9a9690', 46); p.speckle('#5d5a56', 44); });
+T('cobble', p => cobble(p, '#88847d', '#3a3734', 10));
+T('mossy_cobble', p => { cobble(p, '#88847d', '#3a3734', 10); for (let k = 0; k < 140; k++) { const x = (p.r() * 32) | 0, y = (p.r() * 32) | 0; if (Math.sin(x * 0.3) + Math.cos(y * 0.25) > 0.25) p.px(x, y, [76 + p.r() * 34, 124 + p.r() * 32, 50]); } });
+T('bedrock', p => cobble(p, '#36343a', '#121016', 14, 50));
+T('sand', p => { p.noise('#ddc892', 20); p.speckle('#c2a870', 72); p.speckle('#f4e6ba', 46); });
+T('red_sand', p => { p.noise('#be6d3c', 20); p.speckle('#96522a', 60); p.speckle('#d68856', 42); });
+T('sandstone', p => { p.noise('#d7bf88', 14); for (let y = 0; y < 32; y += 8) for (let x = 0; x < 32; x++) { p.px(x, y, [172, 146, 98]); p.px(x, y + 1, [232, 214, 166]); } });
+T('sandstone_bricks', p => bricks(p, '#d7bf88', '#a68c5a', 16, 8, 18));
+T('chiseled_sandstone', p => { p.noise('#d7bf88', 10); p.border('#a68c5a'); for (let i = 6; i < 26; i++) { p.px(i, 6, [146, 118, 72]); p.px(i, 25, [146, 118, 72]); p.px(6, i, [146, 118, 72]); p.px(25, i, [146, 118, 72]); } for (let i = 11; i < 21; i++) { p.px(i, 16, [138, 108, 68]); p.px(16, i, [138, 108, 68]); } });
+T('gravel', p => cobble(p, '#8d8782', '#595450', 22, 50));
+T('clay', p => { p.noise('#a0a6b2', 14); p.speckle('#888e9a', 42); });
+T('snow', p => { p.noise('#eff5fa', 10); p.speckle('#d6e4f2', 52); p.speckle('#ffffff', 38); });
+T('snow_side', p => grassSide(p, '#5d963a', null, true));
+T('ice', p => { p.noise('#99cbf2', 14, 206); for (let k = 0; k < 8; k++) { let x = p.r() * 32, y = p.r() * 32; const dx = p.r() - 0.5, dy = p.r() - 0.5; for (let i = 0; i < 12; i++) { p.px(x | 0, y | 0, [226, 246, 255]); x += dx * 2; y += dy * 2; } } });
+T('packed_ice', p => { p.noise('#8cb8e4', 14); for (let k = 0; k < 12; k++) { let x = p.r() * 32, y = p.r() * 32; for (let i = 0; i < 9; i++) { p.px(x | 0, y | 0, [188, 222, 250]); x += p.r() * 2 - 1; y += 1; } } });
+T('blue_ice', p => { p.noise('#68a4ea', 16); p.speckle('#b4dcff', 48); p.bevel(0, 0, 32, 32, 16, -16); });
+T('ice_bricks', p => bricks(p, '#aad2f4', '#6994c4', 16, 8, 16));
+T('water', p => { p.noise('#2c66ae', 18, 255); for (let y = 0; y < 32; y += 4) for (let x = 0; x < 32; x++) if (Math.sin(x * 0.42 + y * 0.9) > 0.52) p.px(x, y, [110, 174, 232]); });
+T('lava', p => { p.noise('#d8561c', 30); for (let k = 0; k < 48; k++) { const x = (p.r() * 32) | 0, y = (p.r() * 32) | 0; p.px(x, y, [255, 214, 72]); p.px(x + 1, y, [255, 164, 42]); } p.speckle('#84240e', 30, 2); });
+T('obsidian', p => { p.noise('#1c1428', 18); p.speckle('#442c66', 44); p.speckle('#7456a8', 12); });
+T('obsidian_bricks', p => bricks(p, '#261b36', '#100a18', 16, 8, 18));
+T('gilded_obsidian', p => { bricks(p, '#241a34', '#d8a62e', 16, 8, 16); p.speckle('#ffe480', 14); });
+T('podzol', p => { p.noise('#5c4024', 30); p.speckle('#7e5730', 74); p.speckle('#3d2a16', 42); });
+T('podzol_side', p => { p.noise('#6b4a30', 26); p.speckle('#4e3422', 40); for (let x = 0; x < 32; x++) { const h = 4 + ((p.r() * 4) | 0); for (let y = 0; y < h; y++) p.px(x, y, [94 + p.r() * 20, 64, 36]); } });
+T('dark_grass_top', p => grassTop(p, '#3c6e32'));
+T('dark_grass_side', p => grassSide(p, '#3c6e32'));
+T('tundra_top', p => { grassTop(p, '#7c925e'); p.speckle('#ecf2f8', 42); });
+T('tundra_side', p => grassSide(p, '#7c925e'));
+T('granite', p => { p.noise('#9c6d5a', 22); p.speckle('#c49482', 60); p.speckle('#5e3f33', 42); });
+T('slate', p => { p.noise('#4a4d56', 16); for (let y = 0; y < 32; y += 5) for (let x = 0; x < 32; x++) p.px(x, y + ((x / 7) | 0) % 2, [34, 37, 44]); });
+T('marble', p => { p.noise('#ece8e0', 10); for (let k = 0; k < 5; k++) { let x = p.r() * 32, y = 0; for (let i = 0; i < 40; i++) { p.px(x | 0, y | 0, [174, 168, 162]); x += Math.sin(i * 0.4 + k) * 1.2; y += 0.8; } } });
+T('moss', p => { p.noise('#52742e', 30); p.speckle('#749a42', 68); });
+T('enchanted_moss', p => { p.noise('#3d6e4a', 26); p.speckle('#58b878', 55); p.speckle('#64ffe0', 18); p.speckle('#b888ff', 10); });
 
-// ores (stone + mineral blobs)
-function oreTile(col, size = 2.3, n = 6) { return p => { TILES.stone(p); p.blobs(col, n, size); }; }
-T('coal_ore', oreTile('#26221f', 2.4, 7));
-T('copper_ore', oreTile('#c06d3c'));
-T('iron_ore', oreTile('#cfa785'));
-T('silver_ore', oreTile('#d6dde3'));
-T('gold_ore', oreTile('#f0c636', 2, 6));
-T('ruby_ore', oreTile('#c4183a', 1.8, 5));
-T('sapphire_ore', oreTile('#2a5ad6', 1.8, 5));
-T('emerald_ore', oreTile('#23b25a', 1.6, 4));
-T('adamant_ore', oreTile('#6ff2e8', 1.6, 4));
-T('ice_crystal_ore', p => { TILES.packed_ice(p); p.blobs('#d9f4ff', 6, 2); });
+// Ores
+function oreTile(col, size = 2.3, n = 6, glow = false) { return p => { TILES.stone(p); p.blobs(col, n, size, glow); }; }
+T('coal_ore', oreTile('#221e1b', 2.4, 7));
+T('copper_ore', oreTile('#c8703c'));
+T('iron_ore', oreTile('#d4ac88'));
+T('silver_ore', oreTile('#dce4ec'));
+T('gold_ore', oreTile('#f4c834', 2.1, 6, true));
+T('ruby_ore', oreTile('#d41a40', 1.9, 5, true));
+T('sapphire_ore', oreTile('#2d62e4', 1.9, 5, true));
+T('emerald_ore', oreTile('#24be60', 1.7, 5, true));
+T('adamant_ore', oreTile('#68f8ee', 1.7, 5, true));
+T('ice_crystal_ore', p => { TILES.packed_ice(p); p.blobs('#dff8ff', 6, 2.1, true); });
 
-// woods: [name, bark, barkDark, barkLight, inner, core, plank, plankDark, leaf, fruit]
+// Mystical & Magical Tiles
+T('rune_stone', p => { bricks(p, '#54586a', '#282b38', 16, 8, 18); p.border('#363a4c', 8); p.runeGlyph('#28a8c8', '#78fff2'); });
+T('rune_pillar', p => { p.noise('#4d5266', 14); for (let x = 3; x < 32; x += 6) for (let y = 0; y < 32; y++) p.px(x, y, [56, 60, 76]); p.rect(0, 0, 32, 3, '#383c4e'); p.rect(0, 29, 32, 3, '#383c4e'); p.runeGlyph('#7646d8', '#d2a2ff'); });
+T('amethyst_block', p => crystalTex(p, '#8a46d2', '#e4b8ff', '#421a70'));
+T('amethyst_crystal', p => crystalTex(p, '#a256eb', '#f2d6ff', '#522284'));
+T('starlight_crystal', p => crystalTex(p, '#3ecce8', '#d4ffff', '#1a6a8a'));
+T('frost_crystal', p => crystalTex(p, '#78c8f8', '#eaf8ff', '#3a78b4'));
+T('ember_crystal', p => crystalTex(p, '#ec6a24', '#ffe48a', '#8c280e'));
+T('arcane_lantern', p => { p.noise('#2c2a3a', 10); p.rect(3, 3, 26, 26, '#48e8e0', 26); p.rect(8, 8, 16, 16, '#c8ffff', 16); for (let i = 0; i < 32; i += 10) p.rect(i, 0, 2, 32, '#1e1c2a'); p.rect(0, 0, 32, 3, '#1e1c2a'); p.rect(0, 29, 32, 3, '#1e1c2a'); });
+T('spell_altar', p => { p.noise('#3a324e', 14); p.border('#d8b048', 10); p.bevel(1, 1, 30, 30, 18, -18); p.runeGlyph('#42b8e8', '#b8ffff'); });
+T('cauldron_side', p => { p.noise('#363840', 14); p.border('#1e2026', 8); p.rect(0, 6, 32, 3, '#525660', 8); p.rect(0, 22, 32, 3, '#525660', 8); });
+T('cauldron_top', p => { p.noise('#2ad894', 22); p.speckle('#a4ffe0', 30); p.border('#282a32', 6); });
+T('brazier', p => { cobble(p, '#545258', '#26242a', 10); p.rect(4, 4, 24, 10, '#ff8a28', 36); p.speckle('#ffe478', 30); });
+T('arcane_glass', p => { p.clear(); for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) p.px(x, y, [130, 100, 235], 105); p.border('#d8b858', 8); for (let i = 1; i < 31; i++) { p.px(i, 15, [62, 50, 96]); p.px(15, i, [62, 50, 96]); } p.runeGlyph('#48e0e8', '#d2ffff'); });
+T('glow_mushroom', p => cross(p, '#38c8d8', 'mushroom', '#b8ffff'));
+T('moonflower', p => cross(p, '#b678ff', 'flower', '#e8ffff'));
+
+// All Hytale + Requested Wood Types (25 total!)
+// [name, bark, barkDark, barkLight, inner, core, plank, plankDark, leaf, accent, glowVein]
 export const WOODS = [
-  ['oak', '#6b5034', '#43301d', '#8a6a46', '#b58d5c', null, '#a7804f', '#5e4428', '#4f7f2e'],
-  ['birch', null, null, null, '#d9c79a', null, '#d5c08e', '#9b875a', '#7aa346'],
-  ['timber', '#4a3624', '#2a1d12', '#634a32', '#7a5a3a', null, '#6e5134', '#3a2817', '#4b6e2e'],
-  ['redwood', '#7c3b25', '#4e2013', '#9a5236', '#b8603e', '#8e2a1c', '#a4523a', '#5e2618', '#3b6233'],
-  ['spruce', '#4b3726', '#2e2016', '#65503a', '#9c7b55', null, '#7b5c3c', '#463220', '#2e5a3a'],
-  ['maple', '#6e4a36', '#45291d', '#8e6650', '#c49a72', null, '#b9895e', '#6a4a30', '#b8452a'],
-  ['ash', '#7a7268', '#4f4942', '#9a9389', '#cbbfa6', null, '#c4b597', '#857558', '#6d8a3c'],
-  ['beech', '#8a8478', '#5b564d', '#a8a294', '#d8b98d', null, '#cfa775', '#8c6c44', '#7d9a35'],
-  ['willow', '#5c5440', '#383226', '#7a7058', '#b2a27a', null, '#a8976c', '#665a3c', '#6f9a4a'],
-  ['palm', '#9a7f58', '#6e5634', '#b89d72', '#d4b984', null, '#cdb07a', '#8d7348', '#5f9a32'],
-  ['cedar', '#7a4a32', '#4c2a1b', '#98634a', '#c88a62', '#a65a3a', '#b87a54', '#6c4128', '#3f6a3a'],
-  ['azure', '#3b4b6e', '#232d45', '#56688e', '#8fa6d4', '#4e6fb8', '#7b93c4', '#3e5078', '#4a7ec2'],
-  ['amber', '#7a5418', '#4b320c', '#9e7226', '#e0a63a', '#c97a10', '#d8a048', '#8c6220', '#d89a2a'],
+  ['oak', '#6b5034', '#43301d', '#8a6a46', '#b58d5c', null, '#a7804f', '#5e4428', '#4f822e', '#c8342a'],
+  ['birch', null, null, null, '#dcd0a4', null, '#d8c492', '#9c885a', '#7aa646', null],
+  ['timber', '#4a3624', '#2a1d12', '#634a32', '#7a5a3a', null, '#6e5134', '#3a2817', '#4b6e2e', null],
+  ['redwood', '#7e3b25', '#4e2013', '#9e5438', '#ba6240', '#962c1c', '#a8543c', '#5e2618', '#3b6434', null],
+  ['spruce', '#4b3726', '#2e2016', '#65503a', '#9c7b55', null, '#7b5c3c', '#463220', '#2e5c3a', null],
+  ['maple', '#6e4a36', '#45291d', '#8e6650', '#c49a72', null, '#bc8c60', '#6a4a30', '#c44a2a', '#e88a34'],
+  ['ash', '#7a7268', '#4f4942', '#9a9389', '#cbbfa6', null, '#c4b597', '#857558', '#6d8a3c', null],
+  ['beech', '#8a8478', '#5b564d', '#a8a294', '#d8b98d', null, '#cfa775', '#8c6c44', '#7d9a35', null],
+  ['willow', '#5c5440', '#383226', '#7a7058', '#b2a27a', null, '#a8976c', '#665a3c', '#6f9c4a', null],
+  ['palm', '#9a7f58', '#6e5634', '#b89d72', '#d4b984', null, '#cdb07a', '#8d7348', '#5f9c32', null],
+  ['cedar', '#7a4a32', '#4c2a1b', '#98634a', '#c88a62', '#a65a3a', '#b87a54', '#6c4128', '#3f6c3a', null],
+  ['azure', '#3b4d74', '#232e48', '#586c96', '#92aae0', '#5072c0', '#7c96cc', '#3e527c', '#4c84cc', '#98d8ff'],
+  ['amber', '#7c5618', '#4c320c', '#a27428', '#e4aa3c', '#cc7c12', '#dca44a', '#8e6420', '#dea02c', '#ffe074'],
+  // Additional Hytale Woods
+  ['aspen', '#d0cab8', '#8a8474', '#ebe6d8', '#e6d8a6', null, '#dec88a', '#9c864e', '#d6b638', '#f2dc6a'],
+  ['banyan', '#523c2c', '#2e2018', '#70543e', '#8e6b4c', '#624028', '#845e3e', '#4c3420', '#386e34', null],
+  ['fir', '#3e3026', '#241a14', '#564438', '#8e7458', null, '#745c42', '#443424', '#265238', null],
+  ['jungle', '#584a2c', '#362c18', '#74643c', '#a88456', null, '#9c784c', '#5e4628', '#3c8e2c', '#d8a438'],
+  ['petrified', '#646268', '#3c3a40', '#84828a', '#9c9aa2', '#706e78', '#888690', '#52505a', '#7c828a', null],
+  ['poisoned', '#2e3830', '#18201a', '#445248', '#5a7852', '#3ce06a', '#485e46', '#263424', '#409c44', '#64ff7a', '#52ff72'],
+  ['sallow', '#72745e', '#484a3a', '#92947c', '#bab898', null, '#aeb08e', '#6c6e54', '#7a945c', null],
+  ['spiral', '#4a365c', '#2a1c38', '#6a5082', '#9c7cc0', '#56b8c4', '#7e629e', '#46325e', '#6c54a8', '#7af0ff', '#62e8ff'],
+  ['windwillow', '#547470', '#324846', '#729894', '#a8ccc6', null, '#92bab4', '#52726e', '#68c2a6', '#b8fff0'],
+  ['wisteria', '#644a6e', '#3c2a44', '#866894', '#c8a6d6', '#9866b8', '#b894c8', '#6c4e7c', '#a868d8', '#f0c6ff'],
+  ['drywood', '#9a8468', '#685842', '#b8a284', '#cbb89c', null, '#bfa888', '#826e52', '#8a8654', null],
+  ['bamboo', '#5c9638', '#3a6820', '#84bc54', '#d8d49c', null, '#c8c47e', '#868448', '#62a43c', null],
 ];
+
 for (const w of WOODS) {
-  const [n, bk, bd, bl, inner, core, pl, pd, lf] = w;
-  if (n === 'birch') T(n + '_log', birchBark); else T(n + '_log', p => bark(p, bk, bd, bl));
-  T(n + '_log_top', p => rings(p, n === 'birch' ? '#e4ddcf' : bk, inner, core));
+  const [n, bk, bd, bl, inner, core, pl, pd, lf, accent, glowVein] = w;
+  if (n === 'birch') T(n + '_log', birchBark);
+  else if (n === 'bamboo') T(n + '_log', bambooBark);
+  else T(n + '_log', p => bark(p, bk, bd, bl, glowVein));
+  T(n + '_log_top', p => rings(p, n === 'birch' ? '#eae3d5' : bk, inner, core));
   T(n + '_planks', p => planks(p, pl, pd));
-  T(n + '_leaves', p => leaves(p, lf, true, n === 'oak' ? '#c0302a' : null));
+  T(n + '_leaves', p => leaves(p, lf, true, accent));
 }
-T('redwood_heart', p => { rings(p, '#8e2a1c', '#a83a26', '#701c12'); });
+T('redwood_heart', p => rings(p, '#8e2a1c', '#b43e28', '#721a10'));
 
-// building
-T('stone_bricks', p => bricks(p, '#8a867f', '#4a4743', 16, 8, 18));
-T('mossy_stone_bricks', p => { bricks(p, '#8a867f', '#4a4743', 16, 8, 18); for (let k = 0; k < 140; k++) { const x = (p.r() * 32) | 0, y = (p.r() * 32) | 0; if (Math.sin(x * .25 + 1) + Math.cos(y * .3) > .4) p.px(x, y, [80 + p.r() * 30, 112 + p.r() * 30, 48]); } });
-T('cracked_stone_bricks', p => { bricks(p, '#8a867f', '#4a4743', 16, 8, 18); for (let k = 0; k < 3; k++) { let x = p.r() * 32, y = p.r() * 32; for (let i = 0; i < 14; i++) { p.px(x | 0, y | 0, [50, 48, 45]); x += p.r() * 2 - .7; y += p.r() * 2 - .7; } } });
-T('stone_slab_side', p => { TILES.stone_bricks(p); });
-T('polished_stone', p => { p.noise('#8f8b84', 10); p.border('#5a5752'); p.bevel(1, 1, 30, 30, 18, -18); });
-T('timber_frame', p => { p.noise('#e3d8bf', 14); p.speckle('#cbbd9e', 50); const b = '#4a3220'; p.rect(0, 0, 32, 4, b, 14); p.rect(0, 28, 32, 4, b, 14); p.rect(0, 0, 4, 32, b, 14); p.rect(28, 0, 4, 32, b, 14); for (let i = 0; i < 26; i++) { for (let w = 0; w < 3; w++) p.px(3 + i + w, 3 + i, hexToRgb(b)); } });
-T('timber_cross', p => { p.noise('#e3d8bf', 14); p.speckle('#cbbd9e', 50); const b = '#4a3220'; p.rect(0, 0, 32, 4, b, 14); p.rect(0, 28, 32, 4, b, 14); p.rect(14, 0, 4, 32, b, 14); p.rect(0, 14, 32, 4, b, 14); });
-T('plaster', p => { p.noise('#e3d8bf', 14); p.speckle('#cbbd9e', 70); });
-T('thatch', p => { p.noise('#c2a25a', 10); for (let k = 0; k < 220; k++) { const x = (p.r() * 32) | 0, y = (p.r() * 32) | 0; for (let i = 0; i < 4; i++) p.px(x, y + i, [150 + p.r() * 60, 120 + p.r() * 40, 50]); } for (let y = 0; y < 32; y += 8) for (let x = 0; x < 32; x++) p.px(x, y, [110, 85, 40]); });
-T('roof_tiles', p => { for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++) { const off = (r % 2) * 4; for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) { const v = (y * 3) - 10 + (p.r() - .5) * 14; p.px(c * 8 + x + off, r * 8 + y, [150 + v, 62 + v * .5, 42 + v * .4]); } for (let x = 0; x < 8; x++) p.px(c * 8 + x + off, r * 8 + 7, [80, 30, 22]); p.px(c * 8 + off, r * 8 + 3, [90, 34, 24]); } });
-T('slate_roof', p => { for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++) { const off = (r % 2) * 4; for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) { const v = (y * 3) - 10 + (p.r() - .5) * 12; p.px(c * 8 + x + off, r * 8 + y, [70 + v, 76 + v, 92 + v]); } for (let x = 0; x < 8; x++) p.px(c * 8 + x + off, r * 8 + 7, [30, 32, 40]); } });
-T('glass', p => { p.clear(); p.border('#c6dbe6'); for (let i = 4; i < 12; i++) p.px(i, 16 - i, [240, 250, 255], 200); p.px(22, 6, [240, 250, 255], 150); for (let y = 1; y < 31; y++) for (let x = 1; x < 31; x++) p.px(x, y, [200, 225, 240], 40); });
-T('gold_block', p => { p.noise('#e8b62a', 16); p.border('#a87a12'); p.bevel(1, 1, 30, 30, 30, -24); p.speckle('#fff0a0', 20); });
-T('iron_block', p => { p.noise('#c9cdd2', 10); p.border('#7d8187'); p.bevel(1, 1, 30, 30, 26, -24); p.rect(4, 15, 24, 2, '#a3a8ae'); });
-T('wool_white', p => { p.noise('#e8e4dc', 16); for (let k = 0; k < 60; k++) { const x = (p.r() * 32) | 0, y = (p.r() * 32) | 0; p.px(x, y, [255, 252, 245]); p.px(x + 1, y + 1, [200, 196, 188]); } });
-T('wool_red', p => { p.noise('#a8302a', 18); p.speckle('#c8443c', 60); p.speckle('#7a201c', 50); });
-T('wool_blue', p => { p.noise('#2f4f9a', 18); p.speckle('#4466b8', 60); p.speckle('#203870', 50); });
-T('wool_green', p => { p.noise('#4a7a34', 18); p.speckle('#5e9244', 60); p.speckle('#335a22', 50); });
+// Building masonry
+T('stone_bricks', p => bricks(p, '#8c8881', '#484540', 16, 8, 20));
+T('mossy_stone_bricks', p => { bricks(p, '#8c8881', '#484540', 16, 8, 20); for (let k = 0; k < 150; k++) { const x = (p.r() * 32) | 0, y = (p.r() * 32) | 0; if (Math.sin(x * 0.25 + 1) + Math.cos(y * 0.3) > 0.35) p.px(x, y, [78 + p.r() * 32, 118 + p.r() * 30, 48]); } });
+T('cracked_stone_bricks', p => { bricks(p, '#8c8881', '#484540', 16, 8, 20); for (let k = 0; k < 4; k++) { let x = p.r() * 32, y = p.r() * 32; for (let i = 0; i < 14; i++) { p.px(x | 0, y | 0, [46, 44, 41]); x += p.r() * 2 - 0.7; y += p.r() * 2 - 0.7; } } });
+T('stone_slab_side', p => TILES.stone_bricks(p));
+T('polished_stone', p => { p.noise('#928e87', 10); p.border('#585550'); p.bevel(1, 1, 30, 30, 20, -20); });
+T('timber_frame', p => { p.noise('#e6dcc2', 14); p.speckle('#cbbd9e', 50); const b = '#4a3220'; p.rect(0, 0, 32, 4, b, 14); p.rect(0, 28, 32, 4, b, 14); p.rect(0, 0, 4, 32, b, 14); p.rect(28, 0, 4, 32, b, 14); for (let i = 0; i < 26; i++) for (let w = 0; w < 3; w++) p.px(3 + i + w, 3 + i, hexToRgb(b)); });
+T('timber_cross', p => { p.noise('#e6dcc2', 14); p.speckle('#cbbd9e', 50); const b = '#4a3220'; p.rect(0, 0, 32, 4, b, 14); p.rect(0, 28, 32, 4, b, 14); p.rect(14, 0, 4, 32, b, 14); p.rect(0, 14, 32, 4, b, 14); });
+T('plaster', p => { p.noise('#e6dcc2', 14); p.speckle('#cbbd9e', 70); });
+T('thatch', p => { p.noise('#c6a65c', 10); for (let k = 0; k < 220; k++) { const x = (p.r() * 32) | 0, y = (p.r() * 32) | 0; for (let i = 0; i < 4; i++) p.px(x, y + i, [154 + p.r() * 60, 124 + p.r() * 40, 52]); } for (let y = 0; y < 32; y += 8) for (let x = 0; x < 32; x++) p.px(x, y, [110, 85, 40]); });
+T('roof_tiles', p => { for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++) { const off = (r % 2) * 4; for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) { const v = (y * 3) - 10 + (p.r() - 0.5) * 14; p.px(c * 8 + x + off, r * 8 + y, [156 + v, 64 + v * 0.5, 44 + v * 0.4]); } for (let x = 0; x < 8; x++) p.px(c * 8 + x + off, r * 8 + 7, [80, 30, 22]); p.px(c * 8 + off, r * 8 + 3, [90, 34, 24]); } });
+T('slate_roof', p => { for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++) { const off = (r % 2) * 4; for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) { const v = (y * 3) - 10 + (p.r() - 0.5) * 12; p.px(c * 8 + x + off, r * 8 + y, [70 + v, 78 + v, 96 + v]); } for (let x = 0; x < 8; x++) p.px(c * 8 + x + off, r * 8 + 7, [28, 30, 40]); } });
+T('glass', p => { p.clear(); p.border('#c6dbe6'); for (let i = 4; i < 12; i++) p.px(i, 16 - i, [242, 252, 255], 210); p.px(22, 6, [242, 252, 255], 160); for (let y = 1; y < 31; y++) for (let x = 1; x < 31; x++) p.px(x, y, [202, 228, 244], 42); });
+T('gold_block', p => { p.noise('#ecb82c', 16); p.border('#a87a12'); p.bevel(1, 1, 30, 30, 32, -26); p.speckle('#fff2a6', 24); });
+T('iron_block', p => { p.noise('#cdd1d6', 10); p.border('#7a7e84'); p.bevel(1, 1, 30, 30, 28, -24); p.rect(4, 15, 24, 2, '#a3a8ae'); });
+T('wool_white', p => { p.noise('#eae6de', 16); for (let k = 0; k < 60; k++) { const x = (p.r() * 32) | 0, y = (p.r() * 32) | 0; p.px(x, y, [255, 252, 245]); p.px(x + 1, y + 1, [200, 196, 188]); } });
+T('wool_red', p => { p.noise('#ae322c', 18); p.speckle('#cc463e', 60); p.speckle('#7a201c', 50); });
+T('wool_blue', p => { p.noise('#3052a0', 18); p.speckle('#466ac0', 60); p.speckle('#203870', 50); });
+T('wool_green', p => { p.noise('#4a7e36', 18); p.speckle('#609646', 60); p.speckle('#335a22', 50); });
 T('wool_brown', p => { p.noise('#6e4a2c', 18); p.speckle('#86603a', 60); p.speckle('#4e331e', 50); });
-T('hay_top', p => { p.noise('#c9a33e', 20); for (let i = 0; i < 32; i++) { p.px(i, 15, [110, 70, 30]); p.px(15, i, [110, 70, 30]); } });
-T('hay_side', p => { p.noise('#c9a33e', 10); for (let k = 0; k < 200; k++) { const x = (p.r() * 32) | 0, y = (p.r() * 32) | 0; p.px(x, y, [220, 185, 80]); p.px(x, y + 1, [170, 130, 40]); } for (const y of [7, 24]) for (let x = 0; x < 32; x++) { p.px(x, y, [110, 70, 30]); p.px(x, y + 1, [90, 56, 24]); } });
+T('hay_top', p => { p.noise('#cca640', 20); for (let i = 0; i < 32; i++) { p.px(i, 15, [110, 70, 30]); p.px(15, i, [110, 70, 30]); } });
+T('hay_side', p => { p.noise('#cca640', 10); for (let k = 0; k < 200; k++) { const x = (p.r() * 32) | 0, y = (p.r() * 32) | 0; p.px(x, y, [224, 188, 82]); p.px(x, y + 1, [172, 132, 42]); } for (const y of [7, 24]) for (let x = 0; x < 32; x++) { p.px(x, y, [110, 70, 30]); p.px(x, y + 1, [90, 56, 24]); } });
 
-// furniture
-T('barrel_side', p => { planks(p, '#8a6038', '#4a321c', false); for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x += 8) p.px(x, y, [60, 40, 22]); for (const y of [5, 26]) for (let x = 0; x < 32; x++) { p.px(x, y, [70, 70, 74]); p.px(x, y + 1, [110, 110, 116]); } });
-T('barrel_top', p => { rings(p, '#4a321c', '#9a6c40'); for (let i = 0; i < 32; i++) { p.px(i, 0, [70, 70, 74]); p.px(i, 31, [70, 70, 74]); p.px(0, i, [70, 70, 74]); p.px(31, i, [70, 70, 74]); } });
-T('chest_side', p => { planks(p, '#9a6a3a', '#4e321a', false); p.border('#3a2614'); for (let x = 0; x < 32; x++) { p.px(x, 12, [80, 76, 70]); p.px(x, 13, [120, 116, 108]); } });
-T('chest_front', p => { TILES.chest_side(p); p.rect(13, 10, 6, 8, '#b8b2a4', 10); p.rect(15, 13, 2, 3, '#2a2622'); });
-T('chest_top', p => { planks(p, '#9a6a3a', '#4e321a', false); p.border('#3a2614'); });
-T('bookshelf', p => { planks(p, '#7a5634', '#3e2a16', false); const cols = ['#7a2420', '#25406e', '#2f5e2c', '#7a5a1c', '#5a2e5e', '#3a3a3a']; for (const y0 of [3, 19]) { let x = 2; while (x < 30) { const w = 2 + ((p.r() * 2) | 0), h = 9 + ((p.r() * 3) | 0), c = cols[(p.r() * cols.length) | 0]; p.rect(x, y0 + 11 - h, w, h, c, 16); p.px(x, y0 + 11 - h + 2, [220, 200, 120]); x += w + (p.r() < .2 ? 1 : 0); } } });
-T('books', p => { p.noise('#6e2420', 20); p.rect(0, 0, 32, 3, '#e8dcc0', 10); p.rect(0, 14, 32, 3, '#e8dcc0', 10); p.rect(0, 28, 32, 4, '#e8dcc0', 10); p.speckle('#d4aa40', 10); });
+// Furniture
+T('barrel_side', p => { planks(p, '#8c623a', '#4a321c', false); for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x += 8) p.px(x, y, [60, 40, 22]); for (const y of [5, 25]) for (let x = 0; x < 32; x++) { p.px(x, y, [64, 66, 72]); p.px(x, y + 1, [116, 118, 126]); } });
+T('barrel_top', p => { rings(p, '#4a321c', '#9c6e42'); for (let i = 0; i < 32; i++) { p.px(i, 0, [68, 68, 74]); p.px(i, 31, [68, 68, 74]); p.px(0, i, [68, 68, 74]); p.px(31, i, [68, 68, 74]); } });
+T('chest_side', p => { planks(p, '#9e6e3c', '#4e321a', false); p.border('#3a2614'); for (let x = 0; x < 32; x++) { p.px(x, 12, [76, 74, 70]); p.px(x, 13, [126, 122, 114]); } });
+T('chest_front', p => { TILES.chest_side(p); p.rect(13, 10, 6, 8, '#e0bc58', 10); p.rect(15, 13, 2, 3, '#2a2418'); });
+T('chest_top', p => { planks(p, '#9e6e3c', '#4e321a', false); p.border('#3a2614'); });
+T('bookshelf', p => { planks(p, '#7a5634', '#3e2a16', false); const cols = ['#842622', '#264478', '#2f642c', '#825e1e', '#622e72', '#2a5a68']; for (const y0 of [3, 19]) { let x = 2; while (x < 30) { const w = 2 + ((p.r() * 2) | 0), h = 9 + ((p.r() * 3) | 0), c = cols[(p.r() * cols.length) | 0]; p.rect(x, y0 + 11 - h, w, h, c, 16); p.px(x, y0 + 11 - h + 2, [236, 212, 124]); x += w + (p.r() < 0.2 ? 1 : 0); } } });
+T('books', p => { p.noise('#722422', 20); p.rect(0, 0, 32, 3, '#ece0c4', 10); p.rect(0, 14, 32, 3, '#ece0c4', 10); p.rect(0, 28, 32, 4, '#ece0c4', 10); p.speckle('#e2b848', 14); });
 T('crafting_top', p => { planks(p, '#a7804f', '#5e4428'); p.border('#3e2c18'); for (let i = 2; i < 30; i++) { p.px(i, 11, [70, 50, 30]); p.px(i, 21, [70, 50, 30]); p.px(11, i, [70, 50, 30]); p.px(21, i, [70, 50, 30]); } });
-T('crafting_side', p => { planks(p, '#a7804f', '#5e4428'); p.rect(4, 6, 3, 14, '#8a8a8a'); p.rect(3, 4, 5, 4, '#6e6e6e'); p.rect(20, 8, 8, 3, '#7a5a30'); p.rect(22, 11, 3, 10, '#5e4428'); });
-T('furnace_front', p => { cobble(p, '#7f7b74', '#3a3734', 8); p.rect(9, 14, 14, 12, '#1a1716'); for (let x = 10; x < 22; x++) p.px(x, 24, [220, 120, 40]); p.rect(9, 12, 14, 2, '#5a5752'); });
-T('furnace_side', p => cobble(p, '#7f7b74', '#3a3734', 8));
-T('lantern', p => { p.noise('#3a3632', 10); p.rect(3, 3, 26, 26, '#ffcf6a', 30); for (let i = 0; i < 32; i += 10) p.rect(i, 0, 2, 32, '#2a2622'); p.rect(0, 0, 32, 3, '#2a2622'); p.rect(0, 29, 32, 3, '#2a2622'); });
-T('torch', p => { p.noise('#6b4a2a', 16); p.rect(0, 0, 32, 10, '#ffd060', 40); p.rect(10, 0, 12, 5, '#fff2b0', 20); });
-T('campfire', p => { bark(p, '#4a3624', '#2a1d12', '#634a32'); p.speckle('#ff8a2a', 30, 2); p.speckle('#ffd060', 20); });
-T('cactus_side', p => { p.noise('#4f8a3a', 18); for (let x = 3; x < 32; x += 7) for (let y = 0; y < 32; y++) p.px(x, y, [60, 110, 50]); for (let k = 0; k < 24; k++) p.px((p.r() * 32) | 0, (p.r() * 32) | 0, [230, 225, 190]); p.border('#2f5a24'); });
-T('cactus_top', p => { p.noise('#5e9a44', 14); p.border('#2f5a24'); p.rect(12, 12, 8, 8, '#6aa84e'); });
+T('crafting_side', p => { planks(p, '#a7804f', '#5e4428'); p.rect(4, 6, 3, 14, '#8e8e94'); p.rect(3, 4, 5, 4, '#6e6e74'); p.rect(20, 8, 8, 3, '#7a5a30'); p.rect(22, 11, 3, 10, '#5e4428'); });
+T('furnace_front', p => { cobble(p, '#807c76', '#383634', 8); p.rect(9, 14, 14, 12, '#181414'); for (let x = 10; x < 22; x++) p.px(x, 24, [238, 134, 44]); p.rect(9, 12, 14, 2, '#5a5752'); });
+T('furnace_side', p => cobble(p, '#807c76', '#383634', 8));
+T('lantern', p => { p.noise('#3a3632', 10); p.rect(3, 3, 26, 26, '#ffd46e', 28); p.rect(8, 8, 16, 16, '#fff4b8', 16); for (let i = 0; i < 32; i += 10) p.rect(i, 0, 2, 32, '#2a2622'); p.rect(0, 0, 32, 3, '#2a2622'); p.rect(0, 29, 32, 3, '#2a2622'); });
+T('torch', p => { p.noise('#6b4a2a', 16); p.rect(0, 0, 32, 11, '#ffd460', 36); p.rect(9, 0, 14, 6, '#fff6bc', 20); });
+T('campfire', p => { bark(p, '#4a3624', '#2a1d12', '#634a32'); p.speckle('#ff8e2a', 34, 2); p.speckle('#ffe068', 24); });
+T('cactus_side', p => { p.noise('#4f8e3a', 18); for (let x = 3; x < 32; x += 7) for (let y = 0; y < 32; y++) p.px(x, y, [58, 112, 48]); for (let k = 0; k < 24; k++) p.px((p.r() * 32) | 0, (p.r() * 32) | 0, [232, 226, 192]); p.border('#2f5a24'); });
+T('cactus_top', p => { p.noise('#5e9e44', 14); p.border('#2f5a24'); p.rect(12, 12, 8, 8, '#6eac50'); });
 T('fence', p => planks(p, '#8a6a46', '#4e3a22', false));
 
-// plants (cross)
-T('tall_grass', p => cross(p, '#5e8f3a', 'grass'));
-T('flower_red', p => cross(p, '#c0302a', 'flower'));
-T('flower_yellow', p => cross(p, '#e6c33a', 'flower'));
-T('flower_blue', p => cross(p, '#4a6ad8', 'flower'));
-T('flower_white', p => cross(p, '#f2efe6', 'flower'));
-T('dead_bush', p => cross(p, '#8a6a3a', 'dead'));
+// Plants
+T('tall_grass', p => cross(p, '#5d963a', 'grass'));
+T('flower_red', p => cross(p, '#c8322c', 'flower'));
+T('flower_yellow', p => cross(p, '#ecc63c', 'flower'));
+T('flower_blue', p => cross(p, '#4e72e2', 'flower'));
+T('flower_white', p => cross(p, '#f4f1e8', 'flower'));
+T('dead_bush', p => cross(p, '#8c6c3c', 'dead'));
 T('mushroom_red', p => cross(p, '#b8332a', 'mushroom'));
 T('mushroom_brown', p => cross(p, '#8a6440', 'mushroom'));
-T('fern', p => cross(p, '#3f7a34', 'fern'));
-T('wheat', p => cross(p, '#d6b450', 'wheat'));
-T('sugar_cane', p => cross(p, '#86b85a', 'cane'));
-T('snow_grass', p => cross(p, '#9cb08a', 'grass'));
+T('fern', p => cross(p, '#3f7e34', 'fern'));
+T('wheat', p => cross(p, '#dab852', 'wheat'));
+T('sugar_cane', p => cross(p, '#86ba5a', 'cane'));
+T('snow_grass', p => cross(p, '#9cb48e', 'grass'));
 
-// extra building palette
-const WOOLS = [['yellow', '#d8b02a'], ['orange', '#d0702a'], ['purple', '#6a3a8a'], ['black', '#2a2626'], ['gray', '#6a6a6a'], ['cyan', '#2a8a8a'], ['pink', '#d88aa0'], ['lime', '#7ab83a']];
-for (const [n, c] of WOOLS) T('wool_' + n, p => { p.noise(c, 18); p.speckle(c, 60); for (let k = 0; k < 50; k++) { const x = (p.r() * 32) | 0, y = (p.r() * 32) | 0; p.px(x, y, p.shade(hexToRgb(c), 25)); p.px(x + 1, y + 1, p.shade(hexToRgb(c), -25)); } });
-const GLASSES = [['red', [200, 50, 50]], ['blue', [50, 80, 210]], ['green', [60, 160, 70]], ['yellow', [230, 200, 60]], ['purple', [140, 60, 190]]];
-for (const [n, c] of GLASSES) T('glass_' + n, p => { p.clear(); for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) p.px(x, y, c, 110); p.border('#2a2a2a', 6); for (let i = 1; i < 31; i++) { p.px(i, 15, [40, 40, 40]); p.px(15, i, [40, 40, 40]); } for (let i = 4; i < 10; i++) p.px(i, 13 - i, [255, 255, 255], 180); });
-const TERRA = [['terracotta', '#9a5a3e'], ['terracotta_white', '#c8b4a0'], ['terracotta_red', '#8a3a2a'], ['terracotta_yellow', '#b88a3a'], ['terracotta_blue', '#4a5a7a'], ['terracotta_green', '#5a6a3a']];
-for (const [n, c] of TERRA) T(n, p => { p.noise(c, 12); p.speckle(c, 30); });
-T('clay_bricks', p => bricks(p, '#9a4a36', '#c8b8a0', 8, 8, 30));
-T('mud_bricks', p => bricks(p, '#8a6a4a', '#5a4430', 16, 8, 18));
-T('slate_bricks', p => bricks(p, '#4a4c52', '#26282c', 16, 8, 16));
-T('cobbled_slate', p => cobble(p, '#4e5056', '#222428', 11));
-T('granite_bricks', p => bricks(p, '#9a6b58', '#5e3f33', 16, 8, 20));
-T('marble_bricks', p => bricks(p, '#e8e4dc', '#b8b2a8', 16, 8, 10));
-T('marble_pillar', p => { p.noise('#e8e4dc', 8); for (let x = 3; x < 32; x += 6) for (let y = 0; y < 32; y++) p.px(x, y, [190, 186, 178]); p.rect(0, 0, 32, 3, '#cfcac0'); p.rect(0, 29, 32, 3, '#cfcac0'); });
-T('mossy_slate', p => { cobble(p, '#4e5056', '#222428', 11); for (let k = 0; k < 120; k++) { const x = (p.r() * 32) | 0, y = (p.r() * 32) | 0; if (Math.sin(x * .3) + Math.cos(y * .25) > .3) p.px(x, y, [70, 105, 45]); } });
-T('copper_block', p => { p.noise('#c87a4a', 14); p.border('#8a4a2a'); p.bevel(1, 1, 30, 30, 24, -20); p.speckle('#5aa88a', 14); });
-T('silver_block', p => { p.noise('#e2e8ee', 8); p.border('#8a9098'); p.bevel(1, 1, 30, 30, 22, -22); });
-T('ruby_block', p => { p.noise('#b01a3a', 16); p.border('#600a1a'); p.bevel(1, 1, 30, 30, 30, -30); p.speckle('#ff8aa0', 12); });
-T('sapphire_block', p => { p.noise('#2a4ec8', 16); p.border('#10205a'); p.bevel(1, 1, 30, 30, 30, -30); p.speckle('#9ab8ff', 12); });
-T('emerald_block', p => { p.noise('#1ea85a', 16); p.border('#0a5a2a'); p.bevel(1, 1, 30, 30, 30, -30); p.speckle('#9affc0', 12); });
-T('banner_red', p => { p.noise('#a8302a', 12); p.rect(0, 0, 32, 3, '#4a3220'); for (let y = 8; y < 24; y++) { const w = 12 - Math.abs(y - 16); p.rect(16 - w / 2, y, w, 1, '#e8c060'); } });
-T('banner_blue', p => { p.noise('#2f4f9a', 12); p.rect(0, 0, 32, 3, '#4a3220'); for (let y = 8; y < 24; y++) { const w = 12 - Math.abs(y - 16); p.rect(16 - w / 2, y, w, 1, '#e8e4dc'); } });
+// Extra building palette
+const WOOLS = [['yellow', '#dcb42c'], ['orange', '#d4722a'], ['purple', '#723e9a'], ['black', '#2a262a'], ['gray', '#6a6a6e'], ['cyan', '#2a9294'], ['pink', '#dc8ca4'], ['lime', '#7cbc3c']];
+for (const [n, c] of WOOLS) T('wool_' + n, p => { p.noise(c, 18); p.speckle(c, 60); for (let k = 0; k < 50; k++) { const x = (p.r() * 32) | 0, y = (p.r() * 32) | 0; p.px(x, y, p.shade(hexToRgb(c), 24)); p.px(x + 1, y + 1, p.shade(hexToRgb(c), -24)); } });
+const GLASSES = [['red', [208, 52, 52]], ['blue', [52, 86, 218]], ['green', [62, 168, 76]], ['yellow', [236, 206, 62]], ['purple', [148, 66, 206]]];
+for (const [n, c] of GLASSES) T('glass_' + n, p => { p.clear(); for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) p.px(x, y, c, 114); p.border('#2a2a2e', 6); for (let i = 1; i < 31; i++) { p.px(i, 15, [40, 40, 46]); p.px(15, i, [40, 40, 46]); } for (let i = 4; i < 10; i++) p.px(i, 13 - i, [255, 255, 255], 185); });
+const TERRA = [['terracotta', '#9c5c40'], ['terracotta_white', '#ccb8a2'], ['terracotta_red', '#8e3c2c'], ['terracotta_yellow', '#bc8e3c'], ['terracotta_blue', '#4c5e80'], ['terracotta_green', '#5c6e3c']];
+for (const [n, c] of TERRA) T(n, p => { p.noise(c, 12); p.speckle(c, 32); });
+T('clay_bricks', p => bricks(p, '#9e4c38', '#ccbca4', 8, 8, 30));
+T('mud_bricks', p => bricks(p, '#8c6c4c', '#5a4430', 16, 8, 18));
+T('slate_bricks', p => bricks(p, '#4c4f58', '#24262c', 16, 8, 18));
+T('cobbled_slate', p => cobble(p, '#50525a', '#202228', 11));
+T('granite_bricks', p => bricks(p, '#9e6f5c', '#5e3f33', 16, 8, 20));
+T('marble_bricks', p => bricks(p, '#ece8e0', '#b8b2a8', 16, 8, 10));
+T('marble_pillar', p => { p.noise('#ece8e0', 8); for (let x = 3; x < 32; x += 6) for (let y = 0; y < 32; y++) p.px(x, y, [192, 188, 180]); p.rect(0, 0, 32, 3, '#d2cdc2'); p.rect(0, 29, 32, 3, '#d2cdc2'); });
+T('mossy_slate', p => { cobble(p, '#50525a', '#202228', 11); for (let k = 0; k < 120; k++) { const x = (p.r() * 32) | 0, y = (p.r() * 32) | 0; if (Math.sin(x * 0.3) + Math.cos(y * 0.25) > 0.3) p.px(x, y, [70, 110, 48]); } });
+T('copper_block', p => { p.noise('#cc7e4c', 14); p.border('#8a4a2a'); p.bevel(1, 1, 30, 30, 26, -22); p.speckle('#5cb292', 16); });
+T('silver_block', p => { p.noise('#e4eaf0', 8); p.border('#8a9098'); p.bevel(1, 1, 30, 30, 24, -22); });
+T('ruby_block', p => crystalTex(p, '#b81a3c', '#ff94aa', '#600a1c'));
+T('sapphire_block', p => crystalTex(p, '#2c54d4', '#a4c4ff', '#102260'));
+T('emerald_block', p => crystalTex(p, '#20b260', '#a0ffc8', '#0a5e2c'));
 
-// crack stages
+function bannerTex(bg, emblem) {
+  return p => {
+    p.noise(bg, 12);
+    p.rect(0, 0, 32, 3, '#4a3220');
+    for (let y = 8; y < 24; y++) { const w = 12 - Math.abs(y - 16); p.rect(16 - w / 2, y, w, 1, emblem); }
+  };
+}
+T('banner_red', bannerTex('#a8302a', '#e8c060'));
+T('banner_blue', bannerTex('#2f4f9a', '#e8e4dc'));
+T('banner_gold', bannerTex('#c89824', '#fff4c8'));
+T('banner_purple', bannerTex('#5e2d8a', '#78f2ff'));
+T('banner_emerald', bannerTex('#247a44', '#f0d26a'));
+
+// Crack stages (0..9)
 for (let s = 0; s < 10; s++) T('crack_' + s, p => {
-  p.clear(); const r = mulberry32(99 + s * 0);
+  p.clear(); const r = mulberry32(99);
   const lines = 2 + s * 2;
   for (let k = 0; k < lines; k++) {
-    let x = 16 + (r() - .5) * 8, y = 16 + (r() - .5) * 8; const ang = r() * Math.PI * 2;
-    const len = 4 + s * 1.6 + r() * 4;
-    for (let i = 0; i < len; i++) { p.px(x | 0, y | 0, [10, 10, 10], 220); x += Math.cos(ang + Math.sin(i) * .5); y += Math.sin(ang + Math.sin(i) * .5); }
+    let x = 16 + (r() - 0.5) * 8, y = 16 + (r() - 0.5) * 8; const ang = r() * Math.PI * 2;
+    const len = 4 + s * 1.65 + r() * 4;
+    for (let i = 0; i < len; i++) { p.px(x | 0, y | 0, [10, 10, 14], 228); x += Math.cos(ang + Math.sin(i) * 0.5); y += Math.sin(ang + Math.sin(i) * 0.5); }
   }
 });
 
-// ---------- blocks ----------
+// ---------- Blocks ----------
 export const B = {}; // name -> id
 export const BLOCKS = []; // id -> def
 function def(name, o) {
   const id = BLOCKS.length;
-  const d = Object.assign({ id, name, label: o.label || name.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase()), solid: true, opaque: true, hardness: 1, tool: null, tier: 0, shape: 'cube', light: 0, drop: undefined, transparent: false, liquid: false, cutout: false }, o);
-  if (d.shape !== 'cube') { d.opaque = false; }
+  const d = Object.assign({
+    id, name,
+    label: o.label || name.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase()),
+    cat: o.cat || 'stone',
+    solid: true, opaque: true, hardness: 1, tool: null, tier: 0,
+    shape: 'cube', light: 0, magic: false, drop: undefined,
+    transparent: false, liquid: false, cutout: false,
+  }, o);
+  if (d.shape !== 'cube') d.opaque = false;
   if (d.shape === 'cross') { d.solid = false; d.cutout = true; }
   if (d.transparent || d.cutout || d.liquid) d.opaque = false;
   const t = o.tex; d.tex = typeof t === 'string' ? [t, t, t] : t; // [top, side, bottom]
   if (d.front === undefined) d.front = null;
   BLOCKS.push(d); B[name] = id; return id;
 }
-def('air', { tex: 'stone', solid: false, opaque: false });
-def('grass', { tex: ['grass_top', 'grass_side', 'dirt'], hardness: 0.6, tool: 'shovel', drop: 'dirt' });
-def('dirt', { tex: 'dirt', hardness: 0.5, tool: 'shovel' });
-def('stone', { tex: 'stone', hardness: 1.5, tool: 'pick', tier: 1, drop: 'cobble' });
-def('cobble', { tex: 'cobble', hardness: 2, tool: 'pick', tier: 1, label: 'Cobblestone' });
-def('mossy_cobble', { tex: 'mossy_cobble', hardness: 2, tool: 'pick', tier: 1, label: 'Mossy Cobblestone' });
-def('bedrock', { tex: 'bedrock', hardness: -1 });
-def('sand', { tex: 'sand', hardness: 0.5, tool: 'shovel' });
-def('red_sand', { tex: 'red_sand', hardness: 0.5, tool: 'shovel' });
-def('sandstone', { tex: 'sandstone', hardness: 0.8, tool: 'pick', tier: 1 });
-def('sandstone_bricks', { tex: 'sandstone_bricks', hardness: 0.8, tool: 'pick', tier: 1 });
-def('chiseled_sandstone', { tex: 'chiseled_sandstone', hardness: 0.8, tool: 'pick', tier: 1 });
-def('gravel', { tex: 'gravel', hardness: 0.6, tool: 'shovel' });
-def('clay', { tex: 'clay', hardness: 0.6, tool: 'shovel' });
-def('snow_block', { tex: 'snow', hardness: 0.3, tool: 'shovel', label: 'Snow' });
-def('snowy_grass', { tex: ['snow', 'snow_side', 'dirt'], hardness: 0.6, tool: 'shovel', drop: 'dirt' });
-def('ice', { tex: 'ice', hardness: 0.5, tool: 'pick', transparent: true });
-def('packed_ice', { tex: 'packed_ice', hardness: 0.6, tool: 'pick' });
-def('blue_ice', { tex: 'blue_ice', hardness: 0.9, tool: 'pick' });
-def('ice_bricks', { tex: 'ice_bricks', hardness: 1, tool: 'pick' });
-def('water', { tex: 'water', solid: false, liquid: true, hardness: -1, transparent: true });
-def('lava', { tex: 'lava', solid: false, liquid: true, hardness: -1, light: 14 });
-def('obsidian', { tex: 'obsidian', hardness: 12, tool: 'pick', tier: 3 });
-def('podzol', { tex: ['podzol', 'podzol_side', 'dirt'], hardness: 0.5, tool: 'shovel', drop: 'dirt' });
-def('dark_grass', { tex: ['dark_grass_top', 'dark_grass_side', 'dirt'], hardness: 0.6, tool: 'shovel', drop: 'dirt', label: 'Shadow Grass' });
-def('tundra_grass', { tex: ['tundra_top', 'tundra_side', 'dirt'], hardness: 0.6, tool: 'shovel', drop: 'dirt' });
-def('granite', { tex: 'granite', hardness: 1.5, tool: 'pick', tier: 1 });
-def('slate', { tex: 'slate', hardness: 1.8, tool: 'pick', tier: 1 });
-def('marble', { tex: 'marble', hardness: 1.5, tool: 'pick', tier: 1 });
-def('moss_block', { tex: 'moss', hardness: 0.3, tool: 'shovel' });
-// ores
-def('coal_ore', { tex: 'coal_ore', hardness: 3, tool: 'pick', tier: 1, drop: 'coal', xp: 1 });
-def('copper_ore', { tex: 'copper_ore', hardness: 3, tool: 'pick', tier: 2, drop: 'raw_copper', xp: 1 });
-def('iron_ore', { tex: 'iron_ore', hardness: 3, tool: 'pick', tier: 2, drop: 'raw_iron', xp: 1 });
-def('silver_ore', { tex: 'silver_ore', hardness: 3, tool: 'pick', tier: 2, drop: 'raw_silver', xp: 2 });
-def('gold_ore', { tex: 'gold_ore', hardness: 3, tool: 'pick', tier: 3, drop: 'raw_gold', xp: 2 });
-def('ruby_ore', { tex: 'ruby_ore', hardness: 3.5, tool: 'pick', tier: 3, drop: 'ruby', xp: 4 });
-def('sapphire_ore', { tex: 'sapphire_ore', hardness: 3.5, tool: 'pick', tier: 3, drop: 'sapphire', xp: 4 });
-def('emerald_ore', { tex: 'emerald_ore', hardness: 3.5, tool: 'pick', tier: 3, drop: 'emerald', xp: 5 });
-def('adamant_ore', { tex: 'adamant_ore', hardness: 4, tool: 'pick', tier: 3, drop: 'adamant', xp: 7 });
-def('ice_crystal_ore', { tex: 'ice_crystal_ore', hardness: 2, tool: 'pick', tier: 1, drop: 'ice_crystal', xp: 2 });
-// woods
+
+def('air', { tex: 'stone', solid: false, opaque: false, cat: 'hidden' });
+def('grass', { tex: ['grass_top', 'grass_side', 'dirt'], hardness: 0.6, tool: 'shovel', drop: 'dirt', cat: 'nature' });
+def('dirt', { tex: 'dirt', hardness: 0.5, tool: 'shovel', cat: 'nature' });
+def('stone', { tex: 'stone', hardness: 1.5, tool: 'pick', tier: 1, drop: 'cobble', cat: 'stone' });
+def('cobble', { tex: 'cobble', hardness: 2, tool: 'pick', tier: 1, label: 'Cobblestone', cat: 'stone' });
+def('mossy_cobble', { tex: 'mossy_cobble', hardness: 2, tool: 'pick', tier: 1, label: 'Mossy Cobblestone', cat: 'stone' });
+def('bedrock', { tex: 'bedrock', hardness: -1, cat: 'stone' });
+def('sand', { tex: 'sand', hardness: 0.5, tool: 'shovel', cat: 'nature' });
+def('red_sand', { tex: 'red_sand', hardness: 0.5, tool: 'shovel', cat: 'nature' });
+def('sandstone', { tex: 'sandstone', hardness: 0.8, tool: 'pick', tier: 1, cat: 'stone' });
+def('sandstone_bricks', { tex: 'sandstone_bricks', hardness: 0.8, tool: 'pick', tier: 1, cat: 'stone' });
+def('chiseled_sandstone', { tex: 'chiseled_sandstone', hardness: 0.8, tool: 'pick', tier: 1, cat: 'stone' });
+def('gravel', { tex: 'gravel', hardness: 0.6, tool: 'shovel', cat: 'nature' });
+def('clay', { tex: 'clay', hardness: 0.6, tool: 'shovel', cat: 'nature' });
+def('snow_block', { tex: 'snow', hardness: 0.3, tool: 'shovel', label: 'Snow', cat: 'nature' });
+def('snowy_grass', { tex: ['snow', 'snow_side', 'dirt'], hardness: 0.6, tool: 'shovel', drop: 'dirt', cat: 'nature' });
+def('ice', { tex: 'ice', hardness: 0.5, tool: 'pick', transparent: true, cat: 'nature' });
+def('packed_ice', { tex: 'packed_ice', hardness: 0.6, tool: 'pick', cat: 'nature' });
+def('blue_ice', { tex: 'blue_ice', hardness: 0.9, tool: 'pick', cat: 'nature' });
+def('ice_bricks', { tex: 'ice_bricks', hardness: 1, tool: 'pick', cat: 'stone' });
+def('water', { tex: 'water', solid: false, liquid: true, hardness: -1, transparent: true, cat: 'nature' });
+def('lava', { tex: 'lava', solid: false, liquid: true, hardness: -1, light: 14, magic: true, cat: 'nature' });
+def('obsidian', { tex: 'obsidian', hardness: 12, tool: 'pick', tier: 3, cat: 'stone' });
+def('obsidian_bricks', { tex: 'obsidian_bricks', hardness: 10, tool: 'pick', tier: 3, cat: 'stone' });
+def('gilded_obsidian', { tex: 'gilded_obsidian', hardness: 10, tool: 'pick', tier: 3, cat: 'mystical' });
+def('podzol', { tex: ['podzol', 'podzol_side', 'dirt'], hardness: 0.5, tool: 'shovel', drop: 'dirt', cat: 'nature' });
+def('dark_grass', { tex: ['dark_grass_top', 'dark_grass_side', 'dirt'], hardness: 0.6, tool: 'shovel', drop: 'dirt', label: 'Shadow Grass', cat: 'nature' });
+def('tundra_grass', { tex: ['tundra_top', 'tundra_side', 'dirt'], hardness: 0.6, tool: 'shovel', drop: 'dirt', cat: 'nature' });
+def('granite', { tex: 'granite', hardness: 1.5, tool: 'pick', tier: 1, cat: 'stone' });
+def('slate', { tex: 'slate', hardness: 1.8, tool: 'pick', tier: 1, cat: 'stone' });
+def('marble', { tex: 'marble', hardness: 1.5, tool: 'pick', tier: 1, cat: 'stone' });
+def('moss_block', { tex: 'moss', hardness: 0.3, tool: 'shovel', cat: 'nature' });
+def('enchanted_moss', { tex: 'enchanted_moss', hardness: 0.3, tool: 'shovel', light: 6, magic: true, cat: 'mystical' });
+
+// Ores
+def('coal_ore', { tex: 'coal_ore', hardness: 3, tool: 'pick', tier: 1, drop: 'coal', xp: 1, cat: 'ores' });
+def('copper_ore', { tex: 'copper_ore', hardness: 3, tool: 'pick', tier: 2, drop: 'raw_copper', xp: 1, cat: 'ores' });
+def('iron_ore', { tex: 'iron_ore', hardness: 3, tool: 'pick', tier: 2, drop: 'raw_iron', xp: 1, cat: 'ores' });
+def('silver_ore', { tex: 'silver_ore', hardness: 3, tool: 'pick', tier: 2, drop: 'raw_silver', xp: 2, cat: 'ores' });
+def('gold_ore', { tex: 'gold_ore', hardness: 3, tool: 'pick', tier: 3, drop: 'raw_gold', xp: 2, cat: 'ores' });
+def('ruby_ore', { tex: 'ruby_ore', hardness: 3.5, tool: 'pick', tier: 3, drop: 'ruby', xp: 4, cat: 'ores' });
+def('sapphire_ore', { tex: 'sapphire_ore', hardness: 3.5, tool: 'pick', tier: 3, drop: 'sapphire', xp: 4, cat: 'ores' });
+def('emerald_ore', { tex: 'emerald_ore', hardness: 3.5, tool: 'pick', tier: 3, drop: 'emerald', xp: 5, cat: 'ores' });
+def('adamant_ore', { tex: 'adamant_ore', hardness: 4, tool: 'pick', tier: 3, drop: 'adamant', xp: 7, light: 6, magic: true, cat: 'ores' });
+def('ice_crystal_ore', { tex: 'ice_crystal_ore', hardness: 2, tool: 'pick', tier: 1, drop: 'ice_crystal', xp: 2, light: 7, magic: true, cat: 'ores' });
+
+// Mystical & Magical Blocks
+def('rune_stone', { tex: 'rune_stone', hardness: 2, tool: 'pick', tier: 1, light: 12, magic: true, label: 'Arcane Rune Stone', cat: 'mystical' });
+def('rune_pillar', { tex: ['polished_stone', 'rune_pillar', 'polished_stone'], hardness: 2, tool: 'pick', tier: 1, light: 10, magic: true, label: 'Runic Pillar', cat: 'mystical' });
+def('amethyst_block', { tex: 'amethyst_block', hardness: 2, tool: 'pick', tier: 1, light: 9, magic: true, label: 'Amethyst Block', cat: 'mystical' });
+def('amethyst_crystal', { tex: 'amethyst_crystal', shape: 'crystal', hardness: 1, light: 12, magic: true, solid: false, label: 'Amethyst Crystal', cat: 'mystical' });
+def('starlight_crystal', { tex: 'starlight_crystal', shape: 'crystal', hardness: 1, light: 15, magic: true, solid: false, label: 'Starlight Crystal', cat: 'mystical' });
+def('frost_crystal', { tex: 'frost_crystal', shape: 'crystal', hardness: 1, light: 11, magic: true, solid: false, label: 'Frost Crystal', cat: 'mystical' });
+def('ember_crystal', { tex: 'ember_crystal', shape: 'crystal', hardness: 1, light: 14, magic: true, solid: false, label: 'Ember Crystal', cat: 'mystical' });
+def('arcane_lantern', { tex: 'arcane_lantern', shape: 'lantern', hardness: 0.5, light: 15, magic: true, solid: false, label: 'Arcane Lantern', cat: 'lights' });
+def('spell_altar', { tex: 'spell_altar', shape: 'altar', hardness: 2.5, tool: 'pick', light: 11, magic: true, station: 'bench', label: 'Arcane Spell Altar', cat: 'mystical' });
+def('cauldron', { tex: ['cauldron_top', 'cauldron_side', 'cauldron_side'], shape: 'cauldron', hardness: 2, tool: 'pick', light: 7, magic: true, label: 'Alchemist Cauldron', cat: 'mystical' });
+def('brazier', { tex: 'brazier', shape: 'brazier', hardness: 2, tool: 'pick', light: 14, magic: true, station: 'fire', label: 'Stone Brazier', cat: 'lights' });
+def('arcane_glass', { tex: 'arcane_glass', hardness: 0.4, transparent: true, light: 8, magic: true, label: 'Arcane Stained Glass', cat: 'mystical' });
+def('glow_mushroom', { tex: 'glow_mushroom', shape: 'cross', hardness: 0, light: 9, magic: true, label: 'Fairy Glowshroom', cat: 'mystical' });
+def('moonflower', { tex: 'moonflower', shape: 'cross', hardness: 0, light: 8, magic: true, label: 'Moonflower', cat: 'mystical' });
+
+// Woods (all 25 Hytale + requested wood types)
 for (const w of WOODS) {
   const n = w[0];
-  def(n + '_log', { tex: [n + '_log_top', n + '_log', n + '_log_top'], hardness: 2, tool: 'axe', fuel: true });
-  def(n + '_planks', { tex: n + '_planks', hardness: 2, tool: 'axe', fuel: true });
-  def(n + '_leaves', { tex: n + '_leaves', hardness: 0.2, tool: 'shears', cutout: true, drop: n === 'oak' ? 'apple?' : 'stick?' });
+  def(n + '_log', { tex: [n + '_log_top', n + '_log', n + '_log_top'], hardness: 2, tool: 'axe', fuel: true, cat: 'woods' });
+  def(n + '_planks', { tex: n + '_planks', hardness: 2, tool: 'axe', fuel: true, cat: 'woods' });
+  def(n + '_leaves', { tex: n + '_leaves', hardness: 0.2, tool: 'shears', cutout: true, drop: n === 'oak' ? 'apple?' : 'stick?', cat: 'nature' });
 }
-def('redwood_heart', { tex: 'redwood_heart', hardness: 2.5, tool: 'axe', label: 'Redwood Heartwood', fuel: true });
-for (const n of ['oak', 'timber', 'redwood', 'spruce', 'birch']) def(n + '_slab', { tex: n + '_planks', hardness: 2, tool: 'axe', shape: 'slab' });
-// building
-def('stone_bricks', { tex: 'stone_bricks', hardness: 1.5, tool: 'pick', tier: 1 });
-def('mossy_stone_bricks', { tex: 'mossy_stone_bricks', hardness: 1.5, tool: 'pick', tier: 1 });
-def('cracked_stone_bricks', { tex: 'cracked_stone_bricks', hardness: 1.5, tool: 'pick', tier: 1 });
-def('stone_slab', { tex: ['polished_stone', 'stone_bricks', 'polished_stone'], hardness: 1.5, tool: 'pick', tier: 1, shape: 'slab' });
-def('stone_vslab', { tex: ['polished_stone', 'stone_bricks', 'polished_stone'], hardness: 1.5, tool: 'pick', tier: 1, shape: 'vslab', label: 'Vertical Stone Slab' });
-def('cobble_slab', { tex: 'cobble', hardness: 2, tool: 'pick', tier: 1, shape: 'slab', label: 'Cobblestone Slab' });
-def('polished_stone', { tex: 'polished_stone', hardness: 1.5, tool: 'pick', tier: 1 });
-def('timber_frame', { tex: ['timber_planks', 'timber_frame', 'timber_planks'], hardness: 1.5, tool: 'axe' });
-def('timber_cross', { tex: ['timber_planks', 'timber_cross', 'timber_planks'], hardness: 1.5, tool: 'axe', label: 'Timber Cross Frame' });
-def('plaster', { tex: 'plaster', hardness: 1, tool: 'pick' });
-def('thatch', { tex: 'thatch', hardness: 0.5, tool: 'axe' });
-def('roof_tiles', { tex: 'roof_tiles', hardness: 1.5, tool: 'pick', label: 'Clay Roof Tiles' });
-def('slate_roof', { tex: 'slate_roof', hardness: 1.5, tool: 'pick', label: 'Slate Roof' });
-def('glass', { tex: 'glass', hardness: 0.3, transparent: true, drop: null });
-def('gold_block', { tex: 'gold_block', hardness: 3, tool: 'pick', tier: 2 });
-def('iron_block', { tex: 'iron_block', hardness: 3, tool: 'pick', tier: 2 });
-def('wool_white', { tex: 'wool_white', hardness: 0.8, label: 'White Wool' });
-def('wool_red', { tex: 'wool_red', hardness: 0.8, label: 'Red Wool' });
-def('wool_blue', { tex: 'wool_blue', hardness: 0.8, label: 'Blue Wool' });
-def('wool_green', { tex: 'wool_green', hardness: 0.8, label: 'Green Wool' });
-def('wool_brown', { tex: 'wool_brown', hardness: 0.8, label: 'Brown Wool' });
-for (const [n] of WOOLS) def('wool_' + n, { tex: 'wool_' + n, hardness: 0.8, label: n[0].toUpperCase() + n.slice(1) + ' Wool' });
-for (const [n] of GLASSES) def('glass_' + n, { tex: 'glass_' + n, hardness: 0.3, transparent: true, drop: null, label: n[0].toUpperCase() + n.slice(1) + ' Stained Glass' });
-for (const [n] of TERRA) def(n, { tex: n, hardness: 1.25, tool: 'pick', tier: 1 });
-for (const n of ['clay_bricks', 'mud_bricks', 'slate_bricks', 'cobbled_slate', 'granite_bricks', 'marble_bricks', 'mossy_slate']) def(n, { tex: n, hardness: 1.8, tool: 'pick', tier: 1 });
-def('marble_pillar', { tex: ['marble', 'marble_pillar', 'marble'], hardness: 1.8, tool: 'pick', tier: 1 });
-for (const n of ['copper_block', 'silver_block', 'ruby_block', 'sapphire_block', 'emerald_block']) def(n, { tex: n, hardness: 3, tool: 'pick', tier: 2 });
-def('banner_red', { tex: ['wool_red', 'banner_red', 'wool_red'], hardness: 0.5, shape: 'vslab', label: 'Red Banner' });
-def('banner_blue', { tex: ['wool_blue', 'banner_blue', 'wool_blue'], hardness: 0.5, shape: 'vslab', label: 'Blue Banner' });
-def('red_carpet', { tex: 'wool_red', hardness: 0.1, shape: 'carpet', solid: false });
-def('hay_bale', { tex: ['hay_top', 'hay_side', 'hay_top'], hardness: 0.5 });
-// furniture
-def('barrel', { tex: ['barrel_top', 'barrel_side', 'barrel_top'], hardness: 2, tool: 'axe', container: 9 });
-def('chest', { tex: ['chest_top', 'chest_side', 'chest_top'], front: 'chest_front', hardness: 2, tool: 'axe', container: 18 });
-def('bookshelf', { tex: ['oak_planks', 'bookshelf', 'oak_planks'], hardness: 1.5, tool: 'axe', drop: 'book' });
-def('books', { tex: 'books', shape: 'books', hardness: 0.2, solid: false, label: 'Stack of Books', drop: 'book' });
-def('chair', { tex: 'oak_planks', shape: 'chair', hardness: 1, tool: 'axe' });
-def('table', { tex: 'timber_planks', shape: 'table', hardness: 1, tool: 'axe' });
-def('crafting_bench', { tex: ['crafting_top', 'crafting_side', 'oak_planks'], hardness: 2, tool: 'axe', station: 'bench' });
-def('furnace', { tex: ['furnace_side', 'furnace_side', 'furnace_side'], front: 'furnace_front', hardness: 3, tool: 'pick', tier: 1, station: 'furnace' });
-def('lantern', { tex: 'lantern', shape: 'lantern', hardness: 0.5, light: 15, solid: false });
-def('torch', { tex: 'torch', shape: 'torch', hardness: 0.1, light: 13, solid: false });
-def('campfire', { tex: 'campfire', shape: 'campfire', hardness: 1, light: 14, solid: false, station: 'fire' });
-def('cactus', { tex: ['cactus_top', 'cactus_side', 'cactus_top'], shape: 'cactus', hardness: 0.4, damage: 1 });
-def('fence', { tex: 'fence', shape: 'fence', hardness: 1.5, tool: 'axe', label: 'Oak Post' });
-// plants
-def('tall_grass', { tex: 'tall_grass', shape: 'cross', hardness: 0, drop: 'seeds?' });
-def('flower_red', { tex: 'flower_red', shape: 'cross', hardness: 0, label: 'Red Poppy' });
-def('flower_yellow', { tex: 'flower_yellow', shape: 'cross', hardness: 0, label: 'Buttercup' });
-def('flower_blue', { tex: 'flower_blue', shape: 'cross', hardness: 0, label: 'Bluebell' });
-def('flower_white', { tex: 'flower_white', shape: 'cross', hardness: 0, label: 'Frost Lily' });
-def('dead_bush', { tex: 'dead_bush', shape: 'cross', hardness: 0, drop: 'stick' });
-def('mushroom_red', { tex: 'mushroom_red', shape: 'cross', hardness: 0 });
-def('mushroom_brown', { tex: 'mushroom_brown', shape: 'cross', hardness: 0 });
-def('fern', { tex: 'fern', shape: 'cross', hardness: 0, drop: null });
-def('wheat', { tex: 'wheat', shape: 'cross', hardness: 0, drop: 'wheat_item' });
-def('sugar_cane', { tex: 'sugar_cane', shape: 'cross', hardness: 0 });
-def('snow_grass', { tex: 'snow_grass', shape: 'cross', hardness: 0, drop: null, label: 'Frost Grass' });
+def('redwood_heart', { tex: 'redwood_heart', hardness: 2.5, tool: 'axe', label: 'Redwood Heartwood', fuel: true, cat: 'woods' });
+for (const n of ['oak', 'timber', 'redwood', 'spruce', 'birch', 'wisteria', 'azure']) {
+  def(n + '_slab', { tex: n + '_planks', hardness: 2, tool: 'axe', shape: 'slab', cat: 'woods' });
+}
+for (const n of ['timber', 'redwood']) {
+  def(n + '_vslab', { tex: n + '_planks', hardness: 2, tool: 'axe', shape: 'vslab', label: n[0].toUpperCase() + n.slice(1) + ' Vertical Slab', cat: 'woods' });
+}
+for (const n of ['oak', 'timber', 'redwood']) {
+  def(n + '_stairs', { tex: n + '_planks', hardness: 2, tool: 'axe', shape: 'stairs', cat: 'woods' });
+}
 
-// ---------- items ----------
-export const ITEM_BASE = 256;
-export const ITEMS = []; // index id-256
+// Building
+def('stone_bricks', { tex: 'stone_bricks', hardness: 1.5, tool: 'pick', tier: 1, cat: 'stone' });
+def('mossy_stone_bricks', { tex: 'mossy_stone_bricks', hardness: 1.5, tool: 'pick', tier: 1, cat: 'stone' });
+def('cracked_stone_bricks', { tex: 'cracked_stone_bricks', hardness: 1.5, tool: 'pick', tier: 1, cat: 'stone' });
+def('stone_slab', { tex: ['polished_stone', 'stone_bricks', 'polished_stone'], hardness: 1.5, tool: 'pick', tier: 1, shape: 'slab', cat: 'stone' });
+def('stone_vslab', { tex: ['polished_stone', 'stone_bricks', 'polished_stone'], hardness: 1.5, tool: 'pick', tier: 1, shape: 'vslab', label: 'Vertical Stone Slab', cat: 'stone' });
+def('stone_stairs', { tex: ['polished_stone', 'stone_bricks', 'polished_stone'], hardness: 1.5, tool: 'pick', tier: 1, shape: 'stairs', cat: 'stone' });
+def('ice_stairs', { tex: 'ice_bricks', hardness: 1, tool: 'pick', shape: 'stairs', cat: 'stone' });
+def('sandstone_stairs', { tex: 'sandstone_bricks', hardness: 0.8, tool: 'pick', tier: 1, shape: 'stairs', cat: 'stone' });
+def('marble_vslab', { tex: 'marble_bricks', hardness: 1.5, tool: 'pick', tier: 1, shape: 'vslab', label: 'Vertical Marble Slab', cat: 'stone' });
+def('ice_vslab', { tex: 'ice_bricks', hardness: 1, tool: 'pick', shape: 'vslab', label: 'Vertical Ice Slab', cat: 'stone' });
+def('cobble_slab', { tex: 'cobble', hardness: 2, tool: 'pick', tier: 1, shape: 'slab', label: 'Cobblestone Slab', cat: 'stone' });
+def('polished_stone', { tex: 'polished_stone', hardness: 1.5, tool: 'pick', tier: 1, cat: 'stone' });
+def('timber_frame', { tex: ['timber_planks', 'timber_frame', 'timber_planks'], hardness: 1.5, tool: 'axe', cat: 'woods' });
+def('timber_cross', { tex: ['timber_planks', 'timber_cross', 'timber_planks'], hardness: 1.5, tool: 'axe', label: 'Timber Cross Frame', cat: 'woods' });
+def('plaster', { tex: 'plaster', hardness: 1, tool: 'pick', cat: 'stone' });
+def('thatch', { tex: 'thatch', hardness: 0.5, tool: 'axe', cat: 'decor' });
+def('roof_tiles', { tex: 'roof_tiles', hardness: 1.5, tool: 'pick', label: 'Clay Roof Tiles', cat: 'stone' });
+def('slate_roof', { tex: 'slate_roof', hardness: 1.5, tool: 'pick', label: 'Slate Roof', cat: 'stone' });
+def('glass', { tex: 'glass', hardness: 0.3, transparent: true, drop: null, cat: 'decor' });
+def('gold_block', { tex: 'gold_block', hardness: 3, tool: 'pick', tier: 2, cat: 'ores' });
+def('iron_block', { tex: 'iron_block', hardness: 3, tool: 'pick', tier: 2, cat: 'ores' });
+def('wool_white', { tex: 'wool_white', hardness: 0.8, label: 'White Wool', cat: 'decor' });
+def('wool_red', { tex: 'wool_red', hardness: 0.8, label: 'Red Wool', cat: 'decor' });
+def('wool_blue', { tex: 'wool_blue', hardness: 0.8, label: 'Blue Wool', cat: 'decor' });
+def('wool_green', { tex: 'wool_green', hardness: 0.8, label: 'Green Wool', cat: 'decor' });
+def('wool_brown', { tex: 'wool_brown', hardness: 0.8, label: 'Brown Wool', cat: 'decor' });
+for (const [n] of WOOLS) def('wool_' + n, { tex: 'wool_' + n, hardness: 0.8, label: n[0].toUpperCase() + n.slice(1) + ' Wool', cat: 'decor' });
+for (const [n] of GLASSES) def('glass_' + n, { tex: 'glass_' + n, hardness: 0.3, transparent: true, drop: null, label: n[0].toUpperCase() + n.slice(1) + ' Stained Glass', cat: 'decor' });
+for (const [n] of TERRA) def(n, { tex: n, hardness: 1.25, tool: 'pick', tier: 1, cat: 'stone' });
+for (const n of ['clay_bricks', 'mud_bricks', 'slate_bricks', 'cobbled_slate', 'granite_bricks', 'marble_bricks', 'mossy_slate']) def(n, { tex: n, hardness: 1.8, tool: 'pick', tier: 1, cat: 'stone' });
+def('marble_pillar', { tex: ['marble', 'marble_pillar', 'marble'], hardness: 1.8, tool: 'pick', tier: 1, cat: 'stone' });
+for (const n of ['copper_block', 'silver_block', 'ruby_block', 'sapphire_block', 'emerald_block']) def(n, { tex: n, hardness: 3, tool: 'pick', tier: 2, cat: 'ores' });
+def('banner_red', { tex: ['wool_red', 'banner_red', 'wool_red'], hardness: 0.5, shape: 'vslab', label: 'Red Banner', cat: 'decor' });
+def('banner_blue', { tex: ['wool_blue', 'banner_blue', 'wool_blue'], hardness: 0.5, shape: 'vslab', label: 'Blue Banner', cat: 'decor' });
+def('banner_gold', { tex: ['gold_block', 'banner_gold', 'gold_block'], hardness: 0.5, shape: 'vslab', label: 'Gold Royal Banner', cat: 'decor' });
+def('banner_purple', { tex: ['wool_purple', 'banner_purple', 'wool_purple'], hardness: 0.5, shape: 'vslab', label: 'Arcane Banner', cat: 'mystical' });
+def('banner_emerald', { tex: ['wool_green', 'banner_emerald', 'wool_green'], hardness: 0.5, shape: 'vslab', label: 'Emerald Banner', cat: 'decor' });
+def('red_carpet', { tex: 'wool_red', hardness: 0.1, shape: 'carpet', solid: false, cat: 'decor' });
+def('hay_bale', { tex: ['hay_top', 'hay_side', 'hay_top'], hardness: 0.5, cat: 'decor' });
+
+// Furniture
+def('barrel', { tex: ['barrel_top', 'barrel_side', 'barrel_top'], hardness: 2, tool: 'axe', container: 9, cat: 'furniture' });
+def('chest', { tex: ['chest_top', 'chest_side', 'chest_top'], front: 'chest_front', shape: 'chest', hardness: 2, tool: 'axe', container: 18, cat: 'furniture' });
+def('bookshelf', { tex: ['oak_planks', 'bookshelf', 'oak_planks'], hardness: 1.5, tool: 'axe', drop: 'book', cat: 'furniture' });
+def('books', { tex: 'books', shape: 'books', hardness: 0.2, solid: false, label: 'Stack of Books', drop: 'book', cat: 'furniture' });
+def('chair', { tex: 'oak_planks', shape: 'chair', hardness: 1, tool: 'axe', cat: 'furniture' });
+def('table', { tex: 'timber_planks', shape: 'table', hardness: 1, tool: 'axe', cat: 'furniture' });
+def('crafting_bench', { tex: ['crafting_top', 'crafting_side', 'oak_planks'], hardness: 2, tool: 'axe', station: 'bench', cat: 'furniture' });
+def('furnace', { tex: ['furnace_side', 'furnace_side', 'furnace_side'], front: 'furnace_front', hardness: 3, tool: 'pick', tier: 1, station: 'furnace', cat: 'furniture' });
+def('lantern', { tex: 'lantern', shape: 'lantern', hardness: 0.5, light: 15, solid: false, cat: 'lights' });
+def('torch', { tex: 'torch', shape: 'torch', hardness: 0.1, light: 13, solid: false, cat: 'lights' });
+def('campfire', { tex: 'campfire', shape: 'campfire', hardness: 1, light: 14, solid: false, station: 'fire', cat: 'lights' });
+def('cactus', { tex: ['cactus_top', 'cactus_side', 'cactus_top'], shape: 'cactus', hardness: 0.4, damage: 1, cat: 'nature' });
+def('fence', { tex: 'fence', shape: 'fence', hardness: 1.5, tool: 'axe', label: 'Oak Post', cat: 'furniture' });
+
+// Plants
+def('tall_grass', { tex: 'tall_grass', shape: 'cross', hardness: 0, drop: 'seeds?', cat: 'nature' });
+def('flower_red', { tex: 'flower_red', shape: 'cross', hardness: 0, label: 'Red Poppy', cat: 'nature' });
+def('flower_yellow', { tex: 'flower_yellow', shape: 'cross', hardness: 0, label: 'Buttercup', cat: 'nature' });
+def('flower_blue', { tex: 'flower_blue', shape: 'cross', hardness: 0, label: 'Bluebell', cat: 'nature' });
+def('flower_white', { tex: 'flower_white', shape: 'cross', hardness: 0, label: 'Frost Lily', cat: 'nature' });
+def('dead_bush', { tex: 'dead_bush', shape: 'cross', hardness: 0, drop: 'stick', cat: 'nature' });
+def('mushroom_red', { tex: 'mushroom_red', shape: 'cross', hardness: 0, cat: 'nature' });
+def('mushroom_brown', { tex: 'mushroom_brown', shape: 'cross', hardness: 0, cat: 'nature' });
+def('fern', { tex: 'fern', shape: 'cross', hardness: 0, drop: null, cat: 'nature' });
+def('wheat', { tex: 'wheat', shape: 'cross', hardness: 0, drop: 'wheat_item', cat: 'nature' });
+def('sugar_cane', { tex: 'sugar_cane', shape: 'cross', hardness: 0, cat: 'nature' });
+def('snow_grass', { tex: 'snow_grass', shape: 'cross', hardness: 0, drop: null, label: 'Frost Grass', cat: 'nature' });
+
+// ---------- Items & Spawn Eggs ----------
+export const ITEM_BASE = 1024;
+export const ITEMS = [];
 export const I = {};
 function item(name, o) {
   const id = ITEM_BASE + ITEMS.length;
-  const d = Object.assign({ id, name, label: o.label || name.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase()), stack: 64 }, o);
+  const d = Object.assign({
+    id, name,
+    label: o.label || name.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase()),
+    cat: o.cat || 'tools',
+    stack: 64,
+  }, o);
   ITEMS.push(d); I[name] = id; return id;
 }
-const TIERS = [['wood', '#8a6a46', 1, 2, 60], ['stone', '#8a8680', 2, 4, 130], ['iron', '#d8d8d8', 3, 6, 250], ['gold', '#e8b62a', 3, 9, 80], ['adamant', '#6ff2e8', 4, 10, 1500]];
+
+const TIERS = [
+  ['wood', '#8a6a46', 1, 2, 60],
+  ['stone', '#8a8680', 2, 4, 130],
+  ['iron', '#d8d8d8', 3, 6, 250],
+  ['gold', '#e8b62a', 3, 9, 80],
+  ['adamant', '#6ff2e8', 4, 10, 1500],
+];
 for (const [t, col, tier, speed, dur] of TIERS) {
-  item(t + '_pickaxe', { tool: 'pick', tier, speed, dur, color: col, kind: 'pick', stack: 1, damage: 2 + tier * .5 });
-  item(t + '_axe', { tool: 'axe', tier, speed, dur, color: col, kind: 'axe', stack: 1, damage: 3 + tier });
-  item(t + '_shovel', { tool: 'shovel', tier, speed, dur, color: col, kind: 'shovel', stack: 1, damage: 1.5 + tier * .5 });
-  item(t + '_sword', { tool: 'sword', tier, speed: 1.5, dur, color: col, kind: 'sword', stack: 1, damage: 4 + tier * 1.5 });
+  item(t + '_pickaxe', { tool: 'pick', tier, speed, dur, color: col, kind: 'pick', stack: 1, damage: 2 + tier * 0.5, cat: 'tools' });
+  item(t + '_axe', { tool: 'axe', tier, speed, dur, color: col, kind: 'axe', stack: 1, damage: 3 + tier, cat: 'tools' });
+  item(t + '_shovel', { tool: 'shovel', tier, speed, dur, color: col, kind: 'shovel', stack: 1, damage: 1.5 + tier * 0.5, cat: 'tools' });
+  item(t + '_sword', { tool: 'sword', tier, speed: 1.5, dur, color: col, kind: 'sword', stack: 1, damage: 4 + tier * 1.5, cat: 'tools' });
 }
-item('stick', { kind: 'stick', color: '#8a6a46' });
-item('coal', { kind: 'lump', color: '#26221f', fuel: true });
-item('raw_copper', { kind: 'lump', color: '#c06d3c' });
-item('raw_iron', { kind: 'lump', color: '#cfa785' });
-item('raw_silver', { kind: 'lump', color: '#d6dde3' });
-item('raw_gold', { kind: 'lump', color: '#f0c636' });
-item('copper_ingot', { kind: 'ingot', color: '#d07a44' });
-item('iron_ingot', { kind: 'ingot', color: '#dcdcdc' });
-item('silver_ingot', { kind: 'ingot', color: '#eef3f8' });
-item('gold_ingot', { kind: 'ingot', color: '#f2c438' });
-item('ruby', { kind: 'gem', color: '#d01e44' });
-item('sapphire', { kind: 'gem', color: '#2e62e8' });
-item('emerald', { kind: 'gem', color: '#26c262' });
-item('adamant', { kind: 'gem', color: '#6ff2e8' });
-item('ice_crystal', { kind: 'gem', color: '#cdefff' });
-item('book', { kind: 'book', color: '#7a2420' });
-item('apple', { kind: 'apple', color: '#c0302a', food: 2 });
-item('bread', { kind: 'bread', color: '#c8954a', food: 3 });
-item('wheat_item', { kind: 'stick', color: '#d6b450', label: 'Wheat' });
-item('seeds', { kind: 'lump', color: '#8aa040', label: 'Seeds' });
-item('raw_mutton', { kind: 'meat', color: '#d06a6a', food: 1, cooks: 'cooked_mutton' });
-item('cooked_mutton', { kind: 'meat', color: '#8a4a2a', food: 3 });
-item('raw_beef', { kind: 'meat', color: '#c04848', food: 1, cooks: 'steak' });
-item('steak', { kind: 'meat', color: '#7a3a1e', food: 4 });
-item('raw_pork', { kind: 'meat', color: '#e08a8a', food: 1, cooks: 'cooked_pork' });
-item('cooked_pork', { kind: 'meat', color: '#9a5a32', food: 4 });
-item('raw_chicken', { kind: 'meat', color: '#e8b4a0', food: 1, cooks: 'cooked_chicken' });
-item('cooked_chicken', { kind: 'meat', color: '#b07a3a', food: 3 });
-item('raw_venison', { kind: 'meat', color: '#b04040', food: 1, cooks: 'cooked_venison' });
-item('cooked_venison', { kind: 'meat', color: '#6e3420', food: 4 });
-item('rotten_flesh', { kind: 'meat', color: '#6a7a3a', food: 1, poison: true });
-item('bone', { kind: 'bone', color: '#e8e4d4' });
-item('string', { kind: 'string', color: '#e8e8e8' });
-item('leather', { kind: 'leather', color: '#8a5a32' });
-item('feather', { kind: 'feather', color: '#f2f2f2' });
-item('goblin_ear', { kind: 'lump', color: '#6a9a3a' });
-item('fire_scale', { kind: 'gem', color: '#ff6a20' });
-item('frost_scale', { kind: 'gem', color: '#9ad8ff' });
-item('golem_core', { kind: 'gem', color: '#7a9a4a' });
-item('phantom_membrane', { kind: 'leather', color: '#9aa4c8' });
-item('fur', { kind: 'leather', color: '#e8e8ee' });
+
+// Mystical Weapons
+item('arcane_sword', { tool: 'sword', tier: 4, speed: 2, dur: 2000, color: '#a868ff', kind: 'sword', stack: 1, damage: 13, magic: true, label: 'Arcane Runeblade', cat: 'mystical' });
+item('frost_blade', { tool: 'sword', tier: 4, speed: 1.8, dur: 1600, color: '#78d8ff', kind: 'sword', stack: 1, damage: 12, magic: true, label: 'Frostspire Blade', cat: 'mystical' });
+item('ember_blade', { tool: 'sword', tier: 4, speed: 1.8, dur: 1600, color: '#ff7a28', kind: 'sword', stack: 1, damage: 12, magic: true, label: 'Emberfang Blade', cat: 'mystical' });
+
+item('stick', { kind: 'stick', color: '#8a6a46', cat: 'tools' });
+item('coal', { kind: 'lump', color: '#26221f', fuel: true, cat: 'ores' });
+item('raw_copper', { kind: 'lump', color: '#c06d3c', cat: 'ores' });
+item('raw_iron', { kind: 'lump', color: '#cfa785', cat: 'ores' });
+item('raw_silver', { kind: 'lump', color: '#d6dde3', cat: 'ores' });
+item('raw_gold', { kind: 'lump', color: '#f0c636', cat: 'ores' });
+item('copper_ingot', { kind: 'ingot', color: '#d07a44', cat: 'ores' });
+item('iron_ingot', { kind: 'ingot', color: '#dcdcdc', cat: 'ores' });
+item('silver_ingot', { kind: 'ingot', color: '#eef3f8', cat: 'ores' });
+item('gold_ingot', { kind: 'ingot', color: '#f2c438', cat: 'ores' });
+item('ruby', { kind: 'gem', color: '#d01e44', cat: 'ores' });
+item('sapphire', { kind: 'gem', color: '#2e62e8', cat: 'ores' });
+item('emerald', { kind: 'gem', color: '#26c262', cat: 'ores' });
+item('adamant', { kind: 'gem', color: '#6ff2e8', cat: 'ores' });
+item('ice_crystal', { kind: 'gem', color: '#cdefff', cat: 'mystical' });
+item('book', { kind: 'book', color: '#7a2420', cat: 'furniture' });
+item('apple', { kind: 'apple', color: '#c0302a', food: 2, cat: 'nature' });
+item('bread', { kind: 'bread', color: '#c8954a', food: 3, cat: 'nature' });
+item('wheat_item', { kind: 'stick', color: '#d6b450', label: 'Wheat', cat: 'nature' });
+item('seeds', { kind: 'lump', color: '#8aa040', label: 'Seeds', cat: 'nature' });
+item('raw_mutton', { kind: 'meat', color: '#d06a6a', food: 1, cooks: 'cooked_mutton', cat: 'nature' });
+item('cooked_mutton', { kind: 'meat', color: '#8a4a2a', food: 3, cat: 'nature' });
+item('raw_beef', { kind: 'meat', color: '#c04848', food: 1, cooks: 'steak', cat: 'nature' });
+item('steak', { kind: 'meat', color: '#7a3a1e', food: 4, cat: 'nature' });
+item('raw_pork', { kind: 'meat', color: '#e08a8a', food: 1, cooks: 'cooked_pork', cat: 'nature' });
+item('cooked_pork', { kind: 'meat', color: '#9a5a32', food: 4, cat: 'nature' });
+item('raw_chicken', { kind: 'meat', color: '#e8b4a0', food: 1, cooks: 'cooked_chicken', cat: 'nature' });
+item('cooked_chicken', { kind: 'meat', color: '#b07a3a', food: 3, cat: 'nature' });
+item('raw_venison', { kind: 'meat', color: '#b04040', food: 1, cooks: 'cooked_venison', cat: 'nature' });
+item('cooked_venison', { kind: 'meat', color: '#6e3420', food: 4, cat: 'nature' });
+item('rotten_flesh', { kind: 'meat', color: '#6a7a3a', food: 1, poison: true, cat: 'nature' });
+item('bone', { kind: 'bone', color: '#e8e4d4', cat: 'tools' });
+item('string', { kind: 'string', color: '#e8e8e8', cat: 'tools' });
+item('leather', { kind: 'leather', color: '#8a5a32', cat: 'tools' });
+item('feather', { kind: 'feather', color: '#f2f2f2', cat: 'tools' });
+item('goblin_ear', { kind: 'lump', color: '#6a9a3a', cat: 'tools' });
+item('fire_scale', { kind: 'gem', color: '#ff6a20', cat: 'mystical' });
+item('frost_scale', { kind: 'gem', color: '#9ad8ff', cat: 'mystical' });
+item('golem_core', { kind: 'gem', color: '#7a9a4a', cat: 'mystical' });
+item('phantom_membrane', { kind: 'leather', color: '#9aa4c8', cat: 'mystical' });
+item('fur', { kind: 'leather', color: '#e8e8ee', cat: 'tools' });
+
+// Creative Spawn Eggs (spawn any 3D creature directly!)
+const SPAWN_EGGS = [
+  ['sheep', 'Sheep', '#efeae0', '#c8bfa8'],
+  ['cow', 'Cow', '#3a2c24', '#efe8dc'],
+  ['pig', 'Pig', '#e8a0a0', '#c46e6e'],
+  ['chicken', 'Chicken', '#f2f0ea', '#e8a020'],
+  ['bird', 'Bird', '#3a78e0', '#ffd050'],
+  ['wolf', 'Wolf', '#8a8478', '#d8d0c0'],
+  ['white_wolf', 'White Wolf', '#eef2f8', '#98b8e0'],
+  ['fire_wolf', 'Fire Wolf', '#321c14', '#ff6a1a'],
+  ['cat', 'Cat', '#e8a050', '#6a4424'],
+  ['deer', 'Deer', '#9a6a3a', '#e8d8b8'],
+  ['llama', 'Llama', '#e8dcc4', '#b8302a'],
+  ['bull', 'Bull', '#2a1e18', '#e8e0c8'],
+  ['boar', 'Wild Boar', '#4a3628', '#d8ccb8'],
+  ['goat', 'Goat', '#e8e4dc', '#8a8070'],
+  ['bear', 'Bear', '#5a3a24', '#2a1a10'],
+  ['polar_bear', 'Polar Bear', '#f2f4f8', '#b8d4e8'],
+  ['villager', 'Villager', '#7a5a34', '#40c878'],
+  ['wisp', 'Mystic Wisp', '#58f2ff', '#c888ff'],
+  ['zombie', 'Zombie', '#5e8a4a', '#3a6a8a'],
+  ['spider', 'Spider', '#2a2420', '#e02020'],
+  ['phantom', 'Phantom', '#3a4a7a', '#5aff7a'],
+  ['goblin_random', 'Goblin (Random of 35)', '#6a9a3a', '#ffe03a'],
+  ['skeleton_random', 'Skeleton (Random of 38)', '#e8e4d4', '#8a8e94'],
+  ['earth_golem', 'Earth Golem Boss', '#5a5a4a', '#7aff3a'],
+  ['ice_dragon', 'Ice Dragon Boss', '#8ac8f0', '#3a8af0'],
+  ['fire_dragon', 'Fire Dragon Boss', '#a8201a', '#ff8820'],
+];
+for (const [sp, lbl, col, spot] of SPAWN_EGGS) {
+  item('egg_' + sp, { kind: 'egg', color: col, spot, spawnSpecies: sp, label: `Spawn ${lbl}`, cat: 'eggs' });
+}
 
 export function isItem(id) { return id >= ITEM_BASE; }
 export function info(id) { return id >= ITEM_BASE ? ITEMS[id - ITEM_BASE] : BLOCKS[id]; }
 export function idOf(name) { return B[name] !== undefined ? B[name] : I[name]; }
 
-// ---------- item icon painter ----------
+// ---------- Item Icon Painter ----------
 function paintItem(p, d) {
   p.clear();
-  const c = hexToRgb(d.color), dark = p.shade(c, -50), light = p.shade(c, 50), wood = [120, 86, 50], woodD = [80, 56, 30];
-  const line = (x0, y0, x1, y1, col, w = 2) => { const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)); for (let i = 0; i <= n; i++) { const x = Math.round(x0 + (x1 - x0) * i / n), y = Math.round(y0 + (y1 - y0) * i / n); for (let a = 0; a < w; a++) for (let b = 0; b < w; b++) p.px(x + a, y + b, col); } };
-  const disc = (cx, cy, r, col, vari = 20) => { for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x++) if (x * x + y * y <= r * r) p.px(cx + x, cy + y, p.shade(col, (p.r() - .5) * vari - (x + y) * 2)); };
+  const c = hexToRgb(d.color), dark = p.shade(c, -52), light = p.shade(c, 54), wood = [124, 88, 52], woodD = [80, 56, 30];
+  const line = (x0, y0, x1, y1, col, w = 2) => {
+    const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0));
+    for (let i = 0; i <= n; i++) {
+      const x = Math.round(x0 + (x1 - x0) * i / n), y = Math.round(y0 + (y1 - y0) * i / n);
+      for (let a = 0; a < w; a++) for (let b = 0; b < w; b++) p.px(x + a, y + b, col);
+    }
+  };
+  const disc = (cx, cy, r, col, vari = 20) => {
+    for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x++)
+      if (x * x + y * y <= r * r) p.px(cx + x, cy + y, p.shade(col, (p.r() - 0.5) * vari - (x + y) * 2));
+  };
   switch (d.kind) {
     case 'pick': line(8, 24, 22, 10, woodD, 3); line(7, 23, 21, 9, wood, 2); line(10, 6, 26, 22, dark, 3); line(11, 6, 25, 20, c, 2); line(12, 6, 18, 8, light, 1); break;
-    case 'axe': line(8, 26, 22, 8, woodD, 3); line(7, 25, 21, 7, wood, 2); for (let y = 4; y < 16; y++) for (let x = 18; x < 28; x++) if ((x - 18) + (y - 4) * .3 < 10 - Math.abs(y - 10) * .4) p.px(x, y, p.shade(c, (x - 18) * 4 - 20)); break;
+    case 'axe': line(8, 26, 22, 8, woodD, 3); line(7, 25, 21, 7, wood, 2); for (let y = 4; y < 16; y++) for (let x = 18; x < 28; x++) if ((x - 18) + (y - 4) * 0.3 < 10 - Math.abs(y - 10) * 0.4) p.px(x, y, p.shade(c, (x - 18) * 4 - 20)); break;
     case 'shovel': line(8, 26, 20, 12, woodD, 3); line(7, 25, 19, 11, wood, 2); disc(23, 8, 5, c, 10); break;
-    case 'sword': line(6, 26, 24, 6, dark, 4); line(6, 25, 23, 6, c, 2); line(7, 24, 22, 7, light, 1); line(5, 19, 13, 27, [90, 70, 40], 3); line(3, 28, 7, 24, woodD, 3); break;
+    case 'sword': line(6, 26, 24, 6, dark, 4); line(6, 25, 23, 6, c, 2); line(7, 24, 22, 7, light, 1); line(5, 19, 13, 27, [120, 92, 42], 3); line(3, 28, 7, 24, woodD, 3); break;
     case 'stick': line(8, 26, 24, 6, d.color === '#8a6a46' ? woodD : dark, 3); line(8, 25, 23, 6, c, 2); break;
     case 'lump': disc(16, 17, 8, c, 50); disc(12, 13, 3, light, 20); break;
-    case 'ingot': for (let y = 12; y < 22; y++) for (let x = 5 + (y - 12) * .4; x < 27 - (y - 12) * .4; x++) p.px(x | 0, y, p.shade(c, y < 14 ? 40 : (y > 19 ? -40 : (p.r() - .5) * 10))); break;
-    case 'gem': for (let y = -9; y <= 9; y++) for (let x = -9; x <= 9; x++) if (Math.abs(x) + Math.abs(y) < 10) p.px(16 + x, 16 + y, p.shade(c, (x < 0 ? 30 : -20) + (y < 0 ? 20 : -20))); p.px(13, 12, [255, 255, 255]); p.px(14, 12, [255, 255, 255]); break;
-    case 'book': p.rect(7, 6, 18, 22, d.color, 10); p.rect(9, 6, 16, 2, '#e8dcc0'); p.rect(7, 6, 3, 22, '#4a1612'); p.rect(14, 12, 6, 4, '#d4aa40'); break;
-    case 'apple': disc(16, 18, 9, c, 30); disc(12, 14, 2, light, 10); line(16, 4, 17, 10, [90, 60, 30], 2); line(18, 6, 23, 5, [70, 130, 50], 2); break;
+    case 'ingot': for (let y = 12; y < 22; y++) for (let x = 5 + (y - 12) * 0.4; x < 27 - (y - 12) * 0.4; x++) p.px(x | 0, y, p.shade(c, y < 14 ? 42 : (y > 19 ? -40 : (p.r() - 0.5) * 10))); break;
+    case 'gem': for (let y = -9; y <= 9; y++) for (let x = -9; x <= 9; x++) if (Math.abs(x) + Math.abs(y) < 10) p.px(16 + x, 16 + y, p.shade(c, (x < 0 ? 34 : -22) + (y < 0 ? 22 : -20))); p.px(13, 12, [255, 255, 255]); p.px(14, 12, [255, 255, 255]); break;
+    case 'book': p.rect(7, 6, 18, 22, d.color, 10); p.rect(9, 6, 16, 2, '#ece0c4'); p.rect(7, 6, 3, 22, '#4a1612'); p.rect(14, 12, 6, 4, '#e2b848'); break;
+    case 'apple': disc(16, 18, 9, c, 30); disc(12, 14, 2, light, 10); line(16, 4, 17, 10, [90, 60, 30], 2); line(18, 6, 23, 5, [70, 136, 52], 2); break;
     case 'bread': for (let y = 10; y < 24; y++) for (let x = 4; x < 28; x++) if (((x - 16) / 12) ** 2 + ((y - 17) / 7) ** 2 < 1) p.px(x, y, p.shade(c, (17 - y) * 3)); for (const x of [10, 16, 22]) line(x, 12, x + 2, 15, dark, 1); break;
-    case 'meat': for (let y = 6; y < 26; y++) for (let x = 6; x < 26; x++) if (((x - 16) / 10) ** 2 + ((y - 15) / 8) ** 2 < 1) p.px(x, y, p.shade(c, (p.r() - .5) * 30)); line(20, 20, 27, 27, [240, 235, 220], 3); disc(27, 27, 2, [240, 235, 220], 5); break;
+    case 'meat': for (let y = 6; y < 26; y++) for (let x = 6; x < 26; x++) if (((x - 16) / 10) ** 2 + ((y - 15) / 8) ** 2 < 1) p.px(x, y, p.shade(c, (p.r() - 0.5) * 30)); line(20, 20, 27, 27, [242, 236, 222], 3); disc(27, 27, 2, [242, 236, 222], 5); break;
     case 'bone': line(8, 24, 24, 8, c, 3); disc(7, 24, 3, c, 10); disc(10, 27, 3, c, 10); disc(24, 6, 3, c, 10); disc(27, 9, 3, c, 10); break;
-    case 'string': for (let i = 0; i < 26; i++) p.px(4 + i, 16 + Math.round(Math.sin(i * .5) * 5), c); break;
-    case 'leather': for (let y = 6; y < 26; y++) for (let x = 6; x < 26; x++) if (Math.abs(x - 16) + Math.abs(y - 16) * .7 < 11) p.px(x, y, p.shade(c, (p.r() - .5) * 30)); break;
-    case 'feather': line(8, 26, 22, 6, [200, 200, 200], 1); for (let i = 0; i < 14; i++) { line(9 + i, 24 - i * 1.4, 12 + i, 26 - i * 1.4, c, 1); line(9 + i, 24 - i * 1.4, 7 + i, 20 - i * 1.4, c, 1); } break;
+    case 'string': for (let i = 0; i < 26; i++) p.px(4 + i, 16 + Math.round(Math.sin(i * 0.5) * 5), c); break;
+    case 'leather': for (let y = 6; y < 26; y++) for (let x = 6; x < 26; x++) if (Math.abs(x - 16) + Math.abs(y - 16) * 0.7 < 11) p.px(x, y, p.shade(c, (p.r() - 0.5) * 30)); break;
+    case 'feather': line(8, 26, 22, 6, [205, 205, 210], 1); for (let i = 0; i < 14; i++) { line(9 + i, 24 - i * 1.4, 12 + i, 26 - i * 1.4, c, 1); line(9 + i, 24 - i * 1.4, 7 + i, 20 - i * 1.4, c, 1); } break;
+    case 'egg': {
+      const sp = hexToRgb(d.spot || '#ffffff');
+      for (let y = 4; y < 29; y++) for (let x = 6; x < 26; x++) {
+        const ny = (y - 17) / 12, nx = (x - 16) / (9.5 - ny * 2.2);
+        const r2 = nx * nx + ny * ny;
+        if (r2 <= 1) {
+          const border = r2 > 0.82;
+          p.px(x, y, border ? dark : p.shade(c, (x < 15 ? 24 : -18) + (y < 14 ? 14 : -12)));
+        }
+      }
+      disc(13, 13, 2, sp, 10); disc(19, 18, 2, sp, 10); disc(14, 22, 1, sp, 10);
+      p.px(12, 10, [255, 255, 255]);
+      break;
+    }
   }
 }
 
-// ---------- build atlases ----------
+// ---------- Build Atlases ----------
 export function buildAtlas() {
   const names = Object.keys(TILES);
   const rows = Math.ceil(names.length / ATLAS_COLS);
@@ -570,15 +973,19 @@ export function buildAtlas() {
     const p = new Painter(ctx, x, y, 1000 + i * 7919);
     TILES[n](p); p.done(); index[n] = i;
   });
-  // resolve block face tiles
   for (const d of BLOCKS) {
-    d.faces = d.tex.map(t => { if (index[t] === undefined) { console.warn('missing tile', t); return 0; } return index[t]; });
+    d.faces = d.tex.map(t => {
+      if (index[t] === undefined) { console.warn('missing tile', t); return 0; }
+      return index[t];
+    });
     d.frontTile = d.front ? index[d.front] : -1;
   }
-  // item icons
   const ic = document.createElement('canvas');
   ic.width = ATLAS_COLS * TILE; ic.height = Math.ceil(ITEMS.length / ATLAS_COLS) * TILE;
   const ictx = ic.getContext('2d');
-  ITEMS.forEach((d, i) => { const p = new Painter(ictx, (i % ATLAS_COLS) * TILE, ((i / ATLAS_COLS) | 0) * TILE, 5000 + i * 31); paintItem(p, d); p.done(); d.icon = i; });
+  ITEMS.forEach((d, i) => {
+    const p = new Painter(ictx, (i % ATLAS_COLS) * TILE, ((i / ATLAS_COLS) | 0) * TILE, 5000 + i * 31);
+    paintItem(p, d); p.done(); d.icon = i;
+  });
   return { canvas, rows, index, itemCanvas: ic, cols: ATLAS_COLS, tileCount: names.length };
 }
