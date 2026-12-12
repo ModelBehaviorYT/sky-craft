@@ -161,8 +161,8 @@ export class World {
         ${transparent ? 'if (c.a < 0.02) discard;' : 'if (c.a < 0.5) discard;'}
         c.rgb *= vTint;
 
-        // SURGE 4.0 Directional Sun/Shadow Contrast + Drifting Cloud Ground Shadows
-        float ndl = dot(normalize(vNorm), normalize(uSunDir));
+        // SURGE 4.0 Directional Sun/Shadow Contrast + Drifting Cloud Ground Shadows (NaN-safe across all GPUs)
+        float ndl = dot(normalize(vNorm + vec3(0.0, 0.0001, 0.0)), normalize(uSunDir + vec3(0.0, 0.0001, 0.0)));
         float sunFace = clamp(ndl * 0.5 + 0.5, 0.0, 1.0);
         float cloudShadow = 1.0 - 0.14 * smoothstep(0.32, 0.72, sin(vWorldPos.x * 0.045 + uTime * 0.09) * cos(vWorldPos.z * 0.045 - uTime * 0.06)) * vLt.x * uDay;
         vec3 sunWarmth = mix(vec3(0.82, 0.88, 1.05), vec3(1.12, 1.07, 0.95), sunFace);
@@ -184,7 +184,7 @@ export class World {
         l = max(l, vec3(uMin));
         l = pow(l, vec3(1.0 / max(0.35, uBright))) * vLt.z;
 
-        vec3 col = c.rgb * l;
+        vec3 col = clamp(c.rgb * l, vec3(0.0), vec3(2.4));
 
         // Mystical emissive pulse for crystals, runes, glowshrooms, spell altars
         if (vWave > 1.5) {

@@ -580,12 +580,15 @@ class Game {
       $('loadBar').style.width = (5 + (80 * i) / todo.length) + '%';
       if (i < todo.length) { setTimeout(step, 0); return; }
 
-      // Always spawn on the surface outside the starter cave entrance, facing the illuminated arch (guaranteed on 100% of seeds)
+      // Always spawn on the surface outside the starter cave entrance, facing the illuminated arch with clear sightline
       const ex = this.world.gen.spawnExit || { x: sp.x + 18.5, z: sp.z + 0.5 };
       const ecx = Math.floor(ex.x / 16), ecz = Math.floor(ex.z / 16);
-      if (!this.world.chunks.has(ecx + ',' + ecz)) this.world.generate(ecx, ecz);
+      for (let dz = -2; dz <= 2; dz++) for (let dx = -2; dx <= 2; dx++) {
+        if (!this.world.chunks.has((ecx + dx) + ',' + (ecz + dz))) this.world.generate(ecx + dx, ecz + dz);
+      }
+      const isClear = id => id === 0 || KIND[id] === 3;
       let best = null;
-      for (let r = 0; r <= 10 && !best; r++)
+      for (let r = 0; r <= 12 && !best; r++)
         for (let dz = -r; dz <= r && !best; dz++)
           for (let dx = -r; dx <= r && !best; dx++) {
             if (Math.max(Math.abs(dx), Math.abs(dz)) !== r) continue;
@@ -593,7 +596,8 @@ class Game {
             const h = this.world.gen.column(x, z).h;
             for (let y = h - 1; y <= h + 4; y++) {
               const below = this.world.getBlock(x, y - 1, z), a = this.world.getBlock(x, y, z), b = this.world.getBlock(x, y + 1, z);
-              if (below !== 0 && below !== UNLOADED && below !== B.water && BLOCKS[below] && BLOCKS[below].solid && (a === 0 || KIND[a] === 3) && b === 0) {
+              const fwdEye = this.world.getBlock(x - 1, y + 1, z);
+              if (below !== 0 && below !== UNLOADED && below !== B.water && BLOCKS[below] && BLOCKS[below].solid && isClear(a) && b === 0 && isClear(fwdEye)) {
                 best = { x: x + 0.5, y, z: z + 0.5 }; break;
               }
             }
@@ -602,17 +606,58 @@ class Game {
         const x = Math.floor(ex.x), z = Math.floor(ex.z), h = this.world.gen.column(x, z).h;
         this.world.setBlock(x, h + 1, z, 0);
         this.world.setBlock(x, h + 2, z, 0);
+        this.world.setBlock(x - 1, h + 2, z, 0);
         best = { x: x + 0.5, y: h + 1, z: z + 0.5 };
       }
       this.spawnPoint = best;
-      if (!save) { Object.assign(this.player.pos, this.spawnPoint); this.player.yaw = Math.PI / 2; this.player.pitch = -0.08; }
+      if (!save) {
+        Object.assign(this.player.pos, this.spawnPoint);
+        this.player.yaw = Math.PI / 2;
+        this.player.pitch = -0.08;
+      } else {
+        // Validate saved position so old saves can never trap camera inside solid blocks or NaN void
+        const p = this.player.pos;
+        if (!Number.isFinite(p.x) || !Number.isFinite(p.y) || !Number.isFinite(p.z) || p.y < 1 || p.y > 180) {
+          Object.assign(p, this.spawnPoint);
+          this.player.yaw = Math.PI / 2; this.player.pitch = -0.08;
+        } else {
+          const sx = Math.floor(p.x), sy = Math.floor(p.y), sz = Math.floor(p.z);
+          const scx = Math.floor(sx / 16), scz = Math.floor(sz / 16);
+          for (let dz = -2; dz <= 2; dz++) for (let dx = -2; dx <= 2; dx++) {
+            if (!this.world.chunks.has((scx + dx) + ',' + (scz + dz))) this.world.generate(scx + dx, scz + dz);
+          }
+          const eyeBlk = this.world.getBlock(sx, sy + 1, sz);
+          if (eyeBlk !== 0 && BLOCKS[eyeBlk] && BLOCKS[eyeBlk].solid) {
+            p.y = this.world.columnTop(sx, sz) + 1;
+          }
+        }
+      }
 
+      // Guarantee the player's entire 3x3 chunk neighborhood is BOTH generated AND meshed before hiding #loading!
+      const fcx = Math.floor(this.player.pos.x / 16), fcz = Math.floor(this.player.pos.z / 16);
+      for (let dz = -2; dz <= 2; dz++) for (let dx = -2; dx <= 2; dx++) {
+        if (!this.world.chunks.has((fcx + dx) + ',' + (fcz + dz))) this.world.generate(fcx + dx, fcz + dz);
+      }
+      const coreCoords = [];
+      for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) coreCoords.push([fcx + dx, fcz + dz]);
+      let coreIdx = 0;
       let meshed = 0;
       const meshStep = () => {
         const t1 = performance.now();
-        while (performance.now() - t1 < 40) { this.world.update(this.player.pos.x, this.player.pos.z, 40); meshed++; if (meshed > 8) break; }
-        $('loadBar').style.width = Math.min(100, 85 + meshed * 2) + '%';
-        if (meshed < 8) { setTimeout(meshStep, 0); return; }
+        while (coreIdx < coreCoords.length && performance.now() - t1 < 45) {
+          const [cx, cz] = coreCoords[coreIdx++];
+          const ch = this.world.getChunk(cx, cz);
+          if (ch && (!ch.mesh || this.world.dirty.has(ch)) && this.world.hasNeighbors(ch)) {
+            this.world.mesh(ch); this.world.dirty.delete(ch);
+          }
+        }
+        if (coreIdx < coreCoords.length) {
+          $('loadBar').style.width = (85 + (10 * coreIdx) / coreCoords.length) + '%';
+          setTimeout(meshStep, 0); return;
+        }
+        while (performance.now() - t1 < 40) { this.world.update(this.player.pos.x, this.player.pos.z, 40); meshed++; if (meshed > 6) break; }
+        $('loadBar').style.width = Math.min(100, 95 + meshed) + '%';
+        if (meshed < 6) { setTimeout(meshStep, 0); return; }
         this.begin(save);
       };
       meshStep();
@@ -622,6 +667,10 @@ class Game {
 
   begin(save) {
     if (this.menu3d) this.menu3d.setVisible(false);
+    this.camera.rotation.order = 'YXZ';
+    this.camera.rotation.set(0, 0, 0);
+    this.player.updateCamera(this.camera, 0.016);
+    this.atmosphere.update(0.016, this.t || 0, this);
     this.show(null);
     $('hud').classList.remove('hidden'); $('chat').innerHTML = '';
     this.playing = true; this.paused = false; this.pauseReasons.clear();

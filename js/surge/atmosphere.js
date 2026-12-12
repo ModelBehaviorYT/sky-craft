@@ -409,6 +409,7 @@ export class SurgeAtmosphere {
 
     this.clouds.visible = s.clouds && !under && deep < 0.6;
     this.clouds.position.x = cp.x - ((t * 1.45) % 660) + 330;
+    this.clouds.position.y = 172;
     this.clouds.position.z = cp.z;
     this.cloudMat.color
       .setRGB(0.32 + day * 0.68, 0.34 + day * 0.66, 0.46 + day * 0.54)
