@@ -4,6 +4,8 @@ import { SurgeEngine } from './surge/engine.js';
 import { SurgeAtmosphere, WEATHER_LABELS } from './surge/atmosphere.js';
 import { SurgeDaily } from './surge/daily.js';
 import { SurgeWorldProps } from './surge/props.js';
+import { SurgeQuest } from './surge/quest.js';
+import { SurgeMenuBackdrop } from './surge/menu3d.js';
 import { buildAtlas, BLOCKS, B, info, isItem, idOf } from './blocks.js';
 import { World, KIND, UNLOADED } from './world.js';
 import { BIOME_NAMES, SEA } from './gen.js';
@@ -34,6 +36,7 @@ class Game {
     this.daily = new SurgeDaily();
     this.atmosphere = new SurgeAtmosphere(this.scene, this.daily.theme);
     this.worldProps = new SurgeWorldProps(this.scene);
+    this.menu3d = new SurgeMenuBackdrop(this.scene);
     this.atlas = buildAtlas();
 
     this.WATER = B.water;
@@ -80,7 +83,7 @@ class Game {
 
   // ---------- Menus & Daily Chronicles ----------
   setupMenus() {
-    const screens = ['menu', 'worlds', 'settings', 'loading', 'pause', 'death', 'dailyModal', 'tradeModal'];
+    const screens = ['menu', 'worlds', 'settings', 'loading', 'pause', 'death', 'dailyModal', 'tradeModal', 'mapModal'];
     const show = id => { for (const s of screens) $(s).classList.toggle('hidden', s !== id); };
     this.show = show;
     let settingsReturn = 'menu';
@@ -148,6 +151,8 @@ class Game {
     $('btnCycleSky').onclick = () => { click(); this.cycleSky(); this.setPaused(false, 'menu'); };
     $('btnCycleWeather').onclick = () => { click(); this.cycleWeather(); this.setPaused(false, 'menu'); };
     $('btnWarpLandmark').onclick = () => { click(); this.warpToNextLandmark(); this.setPaused(false, 'menu'); };
+    $('btnOpenMap').onclick = () => { click(); this.openMapModal('pause'); };
+    $('btnMapClose').onclick = () => { click(); this.closeMapModal(); };
     $('btnCycleSkin').onclick = () => { click(); this.cycleSkin(); };
     $('btnWorldSkin').onclick = () => { click(); this.cycleSkin(); };
     this.refreshSkinLabels();
@@ -286,14 +291,19 @@ class Game {
 
   warpToNextLandmark() {
     if (!this.world || !this.player) return;
-    const order = ['kneeling_king', 'ice_castle', 'castle', 'village', 'pyramid', 'temple', 'shipwreck', 'arcane_shrine'];
+    const order = ['kneeling_king', 'ice_castle', 'ancient_library', 'mountain_fortress', 'watchtower', 'castle', 'village', 'pyramid', 'temple', 'abandoned_mine', 'underground_ruins', 'shipwreck', 'arcane_shrine'];
     const labels = {
       kneeling_king: 'The Kneeling King',
       ice_castle: 'The Ice Castle',
+      ancient_library: 'Ancient Library',
+      mountain_fortress: 'Mountain Fortress',
+      watchtower: 'Medieval Watchtower',
       castle: 'Royal Castle',
       village: 'Hytale Village',
       pyramid: 'Desert Pyramid',
       temple: 'Abandoned Temple',
+      abandoned_mine: 'Abandoned Mine',
+      underground_ruins: 'Underground Ruins',
       shipwreck: 'Shipwreck Galleon',
       arcane_shrine: 'Floating Arcane Shrine',
     };
@@ -345,8 +355,9 @@ class Game {
     try { document.exitPointerLock && document.exitPointerLock(); } catch (e) { }
     this.setPaused(true, 'trade');
     const vname = mob.villageName || 'Sky Craft';
-    $('tradeTitle').textContent = `${vname} Villager`;
-    $('tradeGreeting').textContent = `Welcome to ${vname}, traveler! Browse our mystical village wares.`;
+    const job = mob.job || 'Merchant';
+    $('tradeTitle').textContent = `${vname} · ${job}`;
+    $('tradeGreeting').textContent = `Greetings from ${vname}! I am the village ${job.toLowerCase()} — browse our mystical wares.`;
 
     const trades = [
       { cost: ['oak_log', 6], out: ['bread', 4], note: 'Fresh Village Loaves' },
@@ -419,6 +430,82 @@ class Game {
     if (!this.touchMode()) this.lockPointer();
   }
 
+  openMapModal(returnTo = 'game') {
+    if (!this.world || !this.player) return;
+    this._mapReturn = returnTo;
+    if (returnTo === 'game') {
+      try { document.exitPointerLock && document.exitPointerLock(); } catch (e) { }
+      this.setPaused(true, 'map');
+    }
+    const p = this.player, gen = this.world.gen;
+    $('mapCoords').textContent = `· X ${Math.floor(p.pos.x)}  Z ${Math.floor(p.pos.z)}`;
+    const cv = $('mapCanvas'), ctx = cv.getContext('2d');
+    const W = cv.width, H = cv.height, step = 4, span = 480;
+    const BCOL = ['#1f508c', '#63a646', '#3d7c36', '#2a4a2c', '#7f9868', '#dbe8f6', '#7a7e84', '#eef6ff', '#dfb868', '#5e3c28', '#e2cc8c'];
+    for (let py = 0; py < H; py += step) {
+      for (let px = 0; px < W; px += step) {
+        const wx = Math.floor(p.pos.x + ((px / W) - 0.5) * span * 2);
+        const wz = Math.floor(p.pos.z + ((py / H) - 0.5) * span * 2);
+        const col = gen.column(wx, wz);
+        ctx.fillStyle = BCOL[col.biome] || '#5a8a44';
+        ctx.fillRect(px, py, step, step);
+        if (col.h > SEA + 28) { ctx.fillStyle = 'rgba(255,255,255,0.16)'; ctx.fillRect(px, py, step, step); }
+        else if (col.h < SEA) { ctx.fillStyle = 'rgba(10,30,70,0.22)'; ctx.fillRect(px, py, step, step); }
+      }
+    }
+    const icons = { starter_cave: '🏠', village: '🏘', castle: '🏰', ice_castle: '❄', kneeling_king: '👑', arcane_shrine: '✨', pyramid: '🔺', temple: '⛩', shipwreck: '⛵', ancient_library: '📚', watchtower: '🗼', mountain_fortress: '⛰', abandoned_mine: '⛏', underground_ruins: '🏛' };
+    const labels = { starter_cave: 'Starter Cave', village: 'Village', castle: 'Royal Castle', ice_castle: 'Ice Castle', kneeling_king: 'Kneeling King', arcane_shrine: 'Arcane Shrine', pyramid: 'Desert Pyramid', temple: 'Abandoned Temple', shipwreck: 'Shipwreck', ancient_library: 'Ancient Library', watchtower: 'Watchtower', mountain_fortress: 'Mountain Fortress', abandoned_mine: 'Abandoned Mine', underground_ruins: 'Underground Ruins' };
+    const pois = structuresNear(gen, p.pos.x, p.pos.z, span)
+      .filter(s => icons[s.type])
+      .map(s => ({ ...s, dist: Math.hypot(s.x - p.pos.x, s.z - p.pos.z) }))
+      .sort((a, b) => a.dist - b.dist);
+
+    ctx.font = '15px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    const list = $('mapLegend'); list.innerHTML = '';
+    for (const s of pois.slice(0, 14)) {
+      const sx = W * 0.5 + ((s.x - p.pos.x) / (span * 2)) * W;
+      const sy = H * 0.5 + ((s.z - p.pos.z) / (span * 2)) * H;
+      if (sx > 10 && sx < W - 10 && sy > 10 && sy < H - 10) {
+        ctx.fillText(icons[s.type], sx, sy);
+      }
+      const row = document.createElement('div');
+      const lbl = s.name ? `${s.name} Village` : (labels[s.type] || s.type);
+      row.className = 'map-item' + (p.mode === 'creative' ? ' clickable' : '');
+      row.innerHTML = `<span>${icons[s.type]} <b>${lbl}</b></span><small>${Math.round(s.dist)}m</small>`;
+      if (p.mode === 'creative') {
+        row.title = 'Click to warp here (Creative)';
+        row.onclick = () => {
+          const tx = Math.floor(s.x), tz = Math.floor(s.z) + 12;
+          const cx = Math.floor(tx / 16), cz = Math.floor(tz / 16);
+          for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++)
+            if (!this.world.chunks.has((cx + dx) + ',' + (cz + dz))) this.world.generate(cx + dx, cz + dz);
+          const top = Math.max(gen.column(tx, tz).h + 2, this.world.columnTop(tx, tz) + 2);
+          p.pos.x = tx + 0.5; p.pos.y = s.type === 'arcane_shrine' ? top + 16 : top + 2; p.pos.z = tz + 0.5;
+          p.vel = { x: 0, y: 0, z: 0 }; p.yaw = 0; p.flying = true;
+          this.ui.refreshMode();
+          sfx('portal');
+          this.closeMapModal();
+          this.toast('Warped to Landmark!', lbl);
+        };
+      }
+      list.appendChild(row);
+    }
+    // Draw Player center beacon
+    ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(W / 2, H / 2, 5, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#ff4242'; ctx.lineWidth = 2; ctx.stroke();
+    this.show('mapModal');
+  }
+
+  closeMapModal() {
+    if (this._mapReturn === 'game') {
+      this.show(null);
+      this.setPaused(false, 'map');
+      if (!this.touchMode()) this.lockPointer();
+    } else {
+      this.show(this._mapReturn || 'pause');
+    }
+  }
+
   giveCreativeStarterKit() {
     const kit = ['arcane_staff', 'ember_staff', 'frost_blade', 'rune_stone', 'starlight_crystal', 'arcane_lantern', 'royal_throne', 'wisteria_planks', 'egg_ice_dragon'];
     kit.forEach((name, idx) => {
@@ -454,6 +541,7 @@ class Game {
     this.player = new Player(this, save ? (save.mode || mode) : mode);
     this.ui = this.ui || new UI(this);
     this.mobs = new MobManager(this.scene, this.world, this.settings, this);
+    this.quest = new SurgeQuest(this, save ? save.quest : null);
 
     const sp = this.world.gen.spawn;
     this.spawnPoint = { x: sp.x + 0.5, y: sp.h - 10, z: sp.z + 2.5 };
@@ -533,6 +621,7 @@ class Game {
   }
 
   begin(save) {
+    if (this.menu3d) this.menu3d.setVisible(false);
     this.show(null);
     $('hud').classList.remove('hidden'); $('chat').innerHTML = '';
     this.playing = true; this.paused = false; this.pauseReasons.clear();
@@ -540,6 +629,7 @@ class Game {
     this.ui.refreshMode();
     this.ui.refreshHotbar();
     this.ui.refreshStats();
+    if (this.quest) this.quest.spawnInjuredWolf(this.world, this.spawnPoint);
     if (!save) {
       this._skyIdx = 0;
       const skyBtn = $('btnCycleSky');
@@ -567,6 +657,7 @@ class Game {
     this.scene.remove(this.world.group);
     for (const it of this.items) this.scene.remove(it.mesh); this.items = [];
     if (this.avatar) this.scene.remove(this.avatar.root);
+    this.world = null;
   }
 
   lockPointer() { try { const r = this.canvas.requestPointerLock && this.canvas.requestPointerLock(); if (r && r.catch) r.catch(() => { }); } catch (e) { } }
@@ -574,8 +665,11 @@ class Game {
   quit() {
     this.playing = false;
     setMusicMood('menu');
+    if (this.world) this.disposeWorld();
+    if (this.menu3d) this.menu3d.setVisible(true);
     $('hud').classList.add('hidden'); $('inventory').classList.add('hidden'); $('dailyModal').classList.add('hidden');
     if ($('tradeModal')) $('tradeModal').classList.add('hidden');
+    if ($('mapModal')) $('mapModal').classList.add('hidden');
     document.exitPointerLock && document.exitPointerLock();
     this.show('menu');
   }
@@ -608,6 +702,7 @@ class Game {
       edits: this.world.serialize(), containers: Object.fromEntries(this.world.containers),
       player: { pos: { ...p.pos }, yaw: p.yaw, pitch: p.pitch, hp: p.hp, food: p.food, xp: p.xp, level: p.level, inv: p.inv },
       mobsKilledStructs: [...this.mobs.structSpawned],
+      quest: this.quest ? this.quest.serialize() : null,
     };
     try { localStorage.setItem(SAVE_KEY, JSON.stringify(data)); }
     catch (e) { this.chat('Could not save (storage full or blocked).'); }
@@ -764,11 +859,27 @@ class Game {
     }
   }
 
+  spawnDamageNumber(x, y, z, amt, crit = false) {
+    const c = document.createElement('canvas'); c.width = 96; c.height = 48;
+    const ctx = c.getContext('2d');
+    ctx.font = 'bold 30px "Pixelify Sans", sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#000'; ctx.fillText((crit ? '✦-' : '-') + amt, 50, 26);
+    ctx.fillStyle = crit ? '#ffe258' : '#ff6868'; ctx.fillText((crit ? '✦-' : '-') + amt, 48, 24);
+    const tex = new THREE.CanvasTexture(c);
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false }));
+    sp.position.set(x + (Math.random() - 0.5) * 0.4, y, z + (Math.random() - 0.5) * 0.4);
+    sp.scale.set(0.95, 0.48, 1);
+    this.scene.add(sp);
+    this.particles.push({ m: sp, v: new THREE.Vector3(0, 1.5, 0), life: 0.75, grav: 0.5, isText: true });
+  }
+
   updateParticles(dt) {
     for (const p of [...this.particles]) {
       p.life -= dt; p.v.y -= p.grav * dt;
       p.m.position.addScaledVector(p.v, dt);
-      p.m.scale.multiplyScalar(Math.max(0.01, 1 - dt * 0.9));
+      if (p.isText) p.m.material.opacity = Math.max(0, p.life * 1.4);
+      else p.m.scale.multiplyScalar(Math.max(0.01, 1 - dt * 0.9));
       if (p.life <= 0) { this.scene.remove(p.m); this.particles.splice(this.particles.indexOf(p), 1); }
     }
   }
@@ -911,7 +1022,10 @@ class Game {
   // ---------- Main Tick ----------
   tick(dt, elapsed) {
     this.t = elapsed;
-    if (!this.playing || !this.world) return;
+    if (!this.playing || !this.world) {
+      if (this.menu3d) this.menu3d.update(dt, elapsed, this.camera, this.atmosphere, this.engine);
+      return;
+    }
     const p = this.player;
     if (!this.paused) {
       this.touchHoldCheck && this.touchHoldCheck();
@@ -919,6 +1033,7 @@ class Game {
       if (ready && ready.mesh) p.update(dt, this.world, this.camera); else p.updateCamera(this.camera, dt);
       p.updateBreaking(dt, this.world);
       this.mobs.update(dt, p, this.daylight || 1, this.t);
+      if (this.quest) this.quest.update(dt, p);
       this.updateItems(dt);
       this.updateParticles(dt);
       this.ui.tick(dt);
@@ -1026,8 +1141,8 @@ class Game {
     this._poiTimer = (this._poiTimer || 0) - 1;
     if (this._poiTimer <= 0 || !this._pois) {
       this._poiTimer = 90;
-      const icons = { village: '🏘', castle: '🏰', ice_castle: '❄', kneeling_king: '👑', arcane_shrine: '✨', pyramid: '🔺', temple: '⛩', shipwreck: '⛵' };
-      const labels = { village: 'Village', castle: 'Castle', ice_castle: 'Ice Castle', kneeling_king: 'Kneeling King', arcane_shrine: 'Arcane Shrine', pyramid: 'Desert Pyramid', temple: 'Ancient Temple', shipwreck: 'Shipwreck' };
+      const icons = { village: '🏘', castle: '🏰', ice_castle: '❄', kneeling_king: '👑', arcane_shrine: '✨', pyramid: '🔺', temple: '⛩', shipwreck: '⛵', ancient_library: '📚', watchtower: '🗼', mountain_fortress: '⛰', abandoned_mine: '⛏', underground_ruins: '🏛' };
+      const labels = { village: 'Village', castle: 'Castle', ice_castle: 'Ice Castle', kneeling_king: 'Kneeling King', arcane_shrine: 'Arcane Shrine', pyramid: 'Desert Pyramid', temple: 'Ancient Temple', shipwreck: 'Shipwreck', ancient_library: 'Ancient Library', watchtower: 'Watchtower', mountain_fortress: 'Mountain Fortress', abandoned_mine: 'Abandoned Mine', underground_ruins: 'Underground Ruins' };
       const list = structuresNear(this.world.gen, p.pos.x, p.pos.z, 380)
         .filter(st => icons[st.type])
         .map(st => ({ x: st.x, z: st.z, icon: icons[st.type], label: st.name ? `${st.name} Village` : labels[st.type], d: Math.hypot(st.x - p.pos.x, st.z - p.pos.z) }))

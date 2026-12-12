@@ -3,8 +3,8 @@
 // screen shake, smooth sprint/flight FOV, and performance telemetry.
 import * as THREE from 'three';
 
-export const SURGE_VERSION = '3.0.0';
-export const SURGE_CODENAME = 'Arcane Legends';
+export const SURGE_VERSION = '4.0.0';
+export const SURGE_CODENAME = 'Living Realms';
 export const MAX_DYN_LIGHTS = 8;
 
 export class SurgeEngine {
@@ -23,6 +23,8 @@ export class SurgeEngine {
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.08;
+    this.renderer.shadowMap.enabled = !!(settings && settings.shadows);
+    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
     this.scene = new THREE.Scene();
     this.camera = new THREE.PerspectiveCamera(settings.fov || 75, innerWidth / innerHeight, 0.08, 680);
@@ -87,6 +89,7 @@ export class SurgeEngine {
     this.resize();
     this.frameMin = settings.maxFps === 'Unlimited' ? 0 : (1000 / (+settings.maxFps) - 1);
     this.renderer.toneMappingExposure = 0.92 + (settings.brightness || 1.15) * 0.14;
+    this.renderer.shadowMap.enabled = !!settings.shadows;
   }
 
   shake(amount = 0.25) {

@@ -92,6 +92,15 @@ export const SHAPES = {
     [0, 0, 0, 0.18, 1, 1],
     [0.16, 0.42, 0.74, 0.22, 0.56, 0.86],
   ],
+  trapdoor: [[0, 0, 0, 1, 0.18, 1]],
+  trapdoor_open: [[0, 0, 0, 1, 1, 0.18]],
+  rail: [
+    [0.12, 0, 0, 0.24, 0.08, 1],
+    [0.76, 0, 0, 0.88, 0.08, 1],
+    [0.06, 0, 0.12, 0.94, 0.05, 0.26],
+    [0.06, 0, 0.44, 0.94, 0.05, 0.58],
+    [0.06, 0, 0.76, 0.94, 0.05, 0.9],
+  ],
   bed: [
     [0.04, 0.18, 0.04, 0.96, 0.54, 0.96],
     [0.08, 0.54, 0.08, 0.92, 0.66, 0.36],
@@ -574,6 +583,9 @@ export const WOODS = [
   ['darkwood', '#30242e', '#1a121a', '#4a3a48', '#684e5e', '#422c3c', '#543c4c', '#2e1e28', '#2c3c36', '#9864c8'],
   ['elderwood', '#5c5244', '#383026', '#7e7260', '#b8aa90', '#8c7e62', '#a6967a', '#645844', '#4e7844', '#d8c878'],
   ['gumboab', '#8e6c4e', '#5e442e', '#b08c6a', '#d8ba94', '#a87e52', '#cca87e', '#826444', '#7ca03a', '#e8c454'],
+  ['pine', '#563c28', '#342214', '#74543a', '#b89468', '#8a623c', '#9e7c50', '#5c4228', '#2a5836', null],
+  ['acacia', '#766e64', '#4e4840', '#968e82', '#d2723c', '#a84c22', '#c86836', '#7a3c1c', '#6a8e36', '#d8a83c'],
+  ['ancient', '#443a4c', '#261e2e', '#645874', '#9e8eb8', '#60e6e8', '#786894', '#423656', '#4a7a78', '#7cf6ff', '#5eeeff'],
 ];
 
 for (const w of WOODS) {
@@ -689,6 +701,11 @@ for (let s = 0; s < 10; s++) T('crack_' + s, p => {
 });
 
 // SURGE v2.0 Additional High-Craft 32x32 Medieval, Architectural & Mystical Base Tiles
+T('diamond_ore', oreTile('#4cf2ff', 2.0, 5, true));
+T('diamond_block', p => crystalTex(p, '#48e4f6', '#d8ffff', '#1a8ca8'));
+T('healing_herb', p => cross(p, '#4ee882', 'flower', '#ffe878'));
+T('mine_rail', p => { p.noise('#6e4e2e', 14); for (const x of [4, 24]) p.rect(x, 0, 4, 32, '#a8b0bc', 12); for (let y = 3; y < 32; y += 8) p.rect(2, y, 28, 3, '#5c3c20', 10); });
+T('trapdoor_wood', p => { planks(p, '#c8c4bc', '#88847c'); p.border('#66625c', 8); p.rect(6, 6, 8, 8, '#7a766e'); p.rect(18, 6, 8, 8, '#7a766e'); p.rect(6, 18, 8, 8, '#7a766e'); p.rect(18, 18, 8, 8, '#7a766e'); });
 T('mithril_ore', oreTile('#74e0ff', 2.0, 6, true));
 T('moonstone_ore', oreTile('#c8d8ff', 2.1, 6, true));
 T('sunstone_ore', oreTile('#ffba42', 2.1, 6, true));
@@ -900,7 +917,11 @@ def('campfire', { tex: 'campfire', shape: 'campfire', hardness: 1, light: 14, so
 def('cactus', { tex: ['cactus_top', 'cactus_side', 'cactus_top'], shape: 'cactus', hardness: 0.4, damage: 1, cat: 'nature' });
 def('fence', { tex: 'fence', shape: 'fence', hardness: 1.5, tool: 'axe', label: 'Oak Post', cat: 'furniture' });
 
-// Additional Fantasy Ores
+// Additional Fantasy & Classic Ores
+def('diamond_ore', { tex: 'diamond_ore', hardness: 4, tool: 'pick', tier: 3, drop: 'diamond', xp: 6, light: 6, magic: true, cat: 'ores' });
+def('diamond_block', { tex: 'diamond_block', hardness: 4, tool: 'pick', tier: 2, light: 7, magic: true, cat: 'ores' });
+def('healing_herb', { tex: 'healing_herb', shape: 'cross', hardness: 0, light: 7, magic: true, label: 'Starleaf Healing Herb', cat: 'mystical' });
+def('mine_rail', { tex: 'mine_rail', shape: 'rail', solid: false, hardness: 0.7, tool: 'pick', label: 'Minecart Track Rail', cat: 'furniture' });
 def('mithril_ore', { tex: 'mithril_ore', hardness: 4, tool: 'pick', tier: 3, drop: 'mithril_ingot', xp: 6, light: 7, magic: true, cat: 'ores' });
 def('moonstone_ore', { tex: 'moonstone_ore', hardness: 3.5, tool: 'pick', tier: 2, drop: 'moonstone', xp: 5, light: 8, magic: true, cat: 'ores' });
 def('sunstone_ore', { tex: 'sunstone_ore', hardness: 3.5, tool: 'pick', tier: 2, drop: 'sunstone', xp: 5, light: 10, magic: true, cat: 'ores' });
@@ -931,6 +952,8 @@ for (const w of WOODS) {
   def(n + '_mosaic', { tex: 'mosaic_base', tint: plankCol, hardness: 1.8, tool: 'axe', label: `${lbl} Parquet Floor`, cat: 'woods' });
   def(n + '_door', { tex: 'door_wood', tint: plankCol, hardness: 1.8, tool: 'axe', shape: 'door', doorPair: n + '_door_open', label: `${lbl} Door`, cat: 'furniture' });
   def(n + '_door_open', { tex: 'door_wood', tint: plankCol, hardness: 1.8, tool: 'axe', shape: 'door_open', solid: false, doorPair: n + '_door', drop: n + '_door', cat: 'hidden' });
+  def(n + '_trapdoor', { tex: 'trapdoor_wood', tint: plankCol, hardness: 1.5, tool: 'axe', shape: 'trapdoor', doorPair: n + '_trapdoor_open', label: `${lbl} Trapdoor`, cat: 'furniture' });
+  def(n + '_trapdoor_open', { tex: 'trapdoor_wood', tint: plankCol, hardness: 1.5, tool: 'axe', shape: 'trapdoor_open', solid: false, doorPair: n + '_trapdoor', drop: n + '_trapdoor', cat: 'hidden' });
 }
 
 // 2) 44 Medieval, Biome & Fantasy Stone/Mineral Families × 28 Architectural/Mystical Shapes (1,232 blocks)
@@ -1375,6 +1398,7 @@ const TIERS = [
   ['stone', '#8a8680', 2, 4, 130],
   ['iron', '#d8d8d8', 3, 6, 250],
   ['gold', '#e8b62a', 3, 9, 80],
+  ['diamond', '#4cf2ff', 4, 9.5, 1200],
   ['mithril', '#74e0ff', 4, 9, 950],
   ['adamant', '#6ff2e8', 4, 10, 1500],
 ];
@@ -1395,6 +1419,8 @@ item('ember_staff', { tool: 'staff', tier: 4, speed: 1.5, dur: 1200, color: '#ff
 item('longbow', { tool: 'bow', tier: 3, speed: 1.4, dur: 450, color: '#9c6e3c', kind: 'bow', stack: 1, damage: 7, spell: 'arrow', label: 'Elven Longbow', cat: 'tools' });
 item('arrow', { kind: 'arrow', color: '#dcd8cc', label: 'Iron-Tipped Arrow', cat: 'tools' });
 item('recall_stone', { kind: 'orb', color: '#64f2e8', stack: 1, magic: true, recall: true, label: 'Starter Cave Recall Stone', cat: 'mystical' });
+item('diamond', { kind: 'gem', color: '#4cf2ff', magic: true, label: 'Diamond', cat: 'ores' });
+item('healing_salve', { kind: 'orb', color: '#58f294', food: 6, heal: 10, magic: true, label: 'Starleaf Healing Salve', cat: 'mystical' });
 item('mithril_ingot', { kind: 'ingot', color: '#74e0ff', cat: 'ores' });
 item('moonstone', { kind: 'gem', color: '#c8d8ff', magic: true, cat: 'mystical' });
 item('sunstone', { kind: 'gem', color: '#ffba42', magic: true, cat: 'mystical' });

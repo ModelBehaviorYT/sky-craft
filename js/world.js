@@ -161,11 +161,12 @@ export class World {
         ${transparent ? 'if (c.a < 0.02) discard;' : 'if (c.a < 0.5) discard;'}
         c.rgb *= vTint;
 
-        // SURGE 3.0 Directional Sun/Shadow Contrast: warm sunlit faces, cool mystical shadow faces
+        // SURGE 4.0 Directional Sun/Shadow Contrast + Drifting Cloud Ground Shadows
         float ndl = dot(normalize(vNorm), normalize(uSunDir));
         float sunFace = clamp(ndl * 0.5 + 0.5, 0.0, 1.0);
-        vec3 sunWarmth = mix(vec3(0.84, 0.89, 1.04), vec3(1.10, 1.06, 0.96), sunFace);
-        vec3 sky = vec3(vLt.x * uDay) * uSkyTint * mix(vec3(1.0), sunWarmth, vLt.x * uDay * 0.85);
+        float cloudShadow = 1.0 - 0.14 * smoothstep(0.32, 0.72, sin(vWorldPos.x * 0.045 + uTime * 0.09) * cos(vWorldPos.z * 0.045 - uTime * 0.06)) * vLt.x * uDay;
+        vec3 sunWarmth = mix(vec3(0.82, 0.88, 1.05), vec3(1.12, 1.07, 0.95), sunFace);
+        vec3 sky = vec3(vLt.x * uDay * cloudShadow) * uSkyTint * mix(vec3(1.0), sunWarmth, vLt.x * uDay * 0.88);
         float flicker = 0.94 + 0.06 * sin(uTime * 6.5 + vWorldPos.x * 0.4 + vWorldPos.z * 0.4);
         vec3 bl = uTorch * vLt.y * flicker;
         vec3 dyn = vec3(0.0);
@@ -191,11 +192,14 @@ export class World {
           col = max(col, c.rgb * (0.85 * pulse)) + c.rgb * uMagicGlow * 0.18 * pulse;
         }
 
-        // Shimmering water surface highlights
+        // Shimmering water surface reflections & animated caustics
         ${transparent ? `
         if (vWave < -0.5) {
-          float shimmer = pow(max(0.0, sin(vWorldPos.x * 1.4 + uTime * 2.1) * cos(vWorldPos.z * 1.3 - uTime * 1.7)), 4.0);
-          col += vec3(0.35, 0.55, 0.78) * shimmer * (0.22 + 0.35 * uDay);
+          float w1 = sin(vWorldPos.x * 1.45 + uTime * 2.1) * cos(vWorldPos.z * 1.35 - uTime * 1.7);
+          float w2 = sin((vWorldPos.x - vWorldPos.z) * 2.2 - uTime * 1.6);
+          float shimmer = pow(max(0.0, w1), 3.0) + pow(max(0.0, w2), 5.0) * 0.45;
+          vec3 refl = mix(uMagicGlow * 0.45, vec3(0.55, 0.78, 1.0), uDay);
+          col += refl * shimmer * (0.28 + 0.42 * uDay);
         }
         ` : ''}
 

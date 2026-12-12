@@ -12,7 +12,7 @@ R('torch', 4, [['stick', 1], ['coal', 1]]);
 R('campfire', 1, [['stick', 3], ['*log', 1]]);
 
 // Tools & Weapons
-const TOOLS = [['wood', '*planks'], ['stone', 'cobble'], ['iron', 'iron_ingot'], ['gold', 'gold_ingot'], ['mithril', 'mithril_ingot'], ['adamant', 'adamant']];
+const TOOLS = [['wood', '*planks'], ['stone', 'cobble'], ['iron', 'iron_ingot'], ['gold', 'gold_ingot'], ['diamond', 'diamond'], ['mithril', 'mithril_ingot'], ['adamant', 'adamant']];
 for (const [t, mat] of TOOLS) {
   R(t + '_pickaxe', 1, [[mat, 3], ['stick', 2]], 'bench');
   R(t + '_axe', 1, [[mat, 3], ['stick', 2]], 'bench');
@@ -43,6 +43,10 @@ R('arcane_glass', 4, [['glass', 4], ['amethyst_crystal', 1]], 'bench');
 R('obsidian_bricks', 4, [['obsidian', 4]], 'bench');
 R('gilded_obsidian', 4, [['obsidian_bricks', 4], ['gold_ingot', 1]], 'bench');
 R('oak_door', 1, [['*planks', 6]], 'bench');
+R('oak_trapdoor', 2, [['*planks', 6]], 'bench');
+R('mine_rail', 8, [['iron_ingot', 3], ['stick', 2]], 'bench');
+R('healing_salve', 1, [['healing_herb', 1], ['apple', 1]]);
+R('diamond_block', 1, [['diamond', 9]], 'bench');
 R('iron_door', 1, [['iron_ingot', 6]], 'bench');
 R('arcane_door', 1, [['rune_stone', 4], ['starlight_crystal', 2]], 'bench');
 R('oak_bed', 1, [['*planks', 3], ['wool_white', 3]], 'bench');

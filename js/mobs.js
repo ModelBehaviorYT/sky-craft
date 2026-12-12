@@ -566,10 +566,11 @@ export class MobManager {
       const R = mulberry32(s.seed || 7);
       if (s.type === 'village') {
         const st = VILLAGE_STYLES[s.style || 0];
+        const jobs = ['Blacksmith', 'Librarian', 'Farmer', 'Herbalist', 'Alchemist', 'Mason'];
         for (let i = 0; i < 6; i++) {
           const a = R() * 6.28, d = 6 + R() * 16, x = s.x + Math.cos(a) * d, z = s.z + Math.sin(a) * d;
           const m = this.add('villager', x, top(x, z), z, i, { clothes: st[8], village: st[0] });
-          if (m) { m.home = { x: s.x, y: 0, z: s.z }; m.villageName = st[0]; }
+          if (m) { m.home = { x, y: 0, z }; m.villageName = st[0]; m.job = jobs[i % jobs.length]; }
         }
         for (let i = 0; i < 2; i++) this.add('cat', s.x + 3 + i, top(s.x + 3 + i, s.z + 3), s.z + 3);
         for (let i = 0; i < 3; i++) this.add('chicken', s.x - 6 + i, top(s.x - 6 + i, s.z - 6), s.z - 6);
@@ -726,8 +727,8 @@ export class MobManager {
       const sp = m.sp;
       const dx = player.pos.x - m.pos.x, dz = player.pos.z - m.pos.z, dy = player.pos.y - m.pos.y;
       const dist = Math.hypot(dx, dz);
-      if (dist > (sp.boss ? 160 : 96) && !m.villageName && !m.tamed) { this.remove(m); continue; }
-      if (!w.getChunk(Math.floor(m.pos.x / 16), Math.floor(m.pos.z / 16))) { if (dist > 40 && !m.tamed) this.remove(m); continue; }
+      if (dist > (sp.boss ? 160 : 96) && !m.villageName && !m.tamed && !m.questWolf) { this.remove(m); continue; }
+      if (!w.getChunk(Math.floor(m.pos.x / 16), Math.floor(m.pos.z / 16))) { if (dist > 40 && !m.tamed && !m.questWolf) this.remove(m); continue; }
       if (m.dead) { m.dead += dt; m.group.rotation.z = Math.min(Math.PI / 2, m.dead * 4); m.group.position.y = m.pos.y + Math.min(0.3, m.dead); if (m.dead > 1.0) this.remove(m); continue; }
       if (sp.boss && dist < 72 && m.angry !== false) { if (dist < bossD) { bossD = dist; boss = m; } }
       m.timer -= dt; m.attackCd -= dt; m.hurtT -= dt;
@@ -742,10 +743,15 @@ export class MobManager {
       let moveX = 0, moveZ = 0, speed = sp.speed * (m.chillT > 0 ? 0.52 : 1);
       const sees = dist < (sp.boss ? 48 : 18) && Math.abs(dy) < 12 && !player.dead;
 
-      // Tamed Companion AI (follows player & defends against nearby hostiles!)
-      if (m.tamed) {
+      // Injured Quest Wolf rests peacefully until healed
+      if (m.injured) {
+        m.wolfState = 'sleeping';
+        m.state = 'idle';
+        m.targetYaw = Math.atan2(dx, dz);
+      } else if (m.tamed) {
+        // Tamed Companion AI: sitting, sleeping at night, walking, running & defending player!
         let foe = null, fd = 12;
-        if (sp.id.includes('wolf')) {
+        if (sp.id.includes('wolf') && !m.sitting) {
           for (const o of this.mobs) {
             if (!o.dead && !o.tamed && o.sp.kind === 'hostile') {
               const d2 = Math.hypot(o.pos.x - m.pos.x, o.pos.z - m.pos.z);
@@ -753,26 +759,34 @@ export class MobManager {
             }
           }
         }
-        if (foe) {
+        if (m.sitting) {
+          m.state = 'idle';
+          m.wolfState = daylight < 0.35 ? 'sleeping' : 'sitting';
+          m.targetYaw = Math.atan2(dx, dz);
+        } else if (foe) {
           const ex = foe.pos.x - m.pos.x, ez = foe.pos.z - m.pos.z;
           m.targetYaw = Math.atan2(ex, ez);
-          moveX = ex / (fd || 1); moveZ = ez / (fd || 1); speed *= 1.15;
+          moveX = ex / (fd || 1); moveZ = ez / (fd || 1); speed *= 1.3;
+          m.wolfState = 'running';
           if (fd < 1.9 && m.attackCd <= 0) {
             m.attackCd = 0.85; m.anim = 0.35;
             this.damage(foe, sp.dmg || 5, player);
-            sfx('growl', { pitch: 180 });
+            sfx('growl', { pitch: 180, dist, maxDist: 14 });
           }
         } else if (dist > 28) {
           m.pos.x = player.pos.x + (Math.random() - 0.5) * 3;
           m.pos.z = player.pos.z + (Math.random() - 0.5) * 3;
           m.pos.y = player.pos.y + 0.5;
           m.vel.x = m.vel.y = m.vel.z = 0;
+          m.wolfState = 'following';
         } else if (dist > 3.6) {
           m.targetYaw = Math.atan2(dx, dz);
           moveX = dx / (dist || 1); moveZ = dz / (dist || 1);
-          if (dist > 9) speed *= 1.35;
+          if (dist > 8.5) { speed *= 1.45; m.wolfState = 'running'; }
+          else { m.wolfState = 'walking'; }
         } else {
           m.state = 'idle';
+          m.wolfState = daylight < 0.35 ? 'sleeping' : 'sitting';
           m.targetYaw = Math.atan2(dx, dz);
         }
       } else if (hostileNow && sees) {
@@ -807,7 +821,29 @@ export class MobManager {
       } else {
         if (m.fleeT > 0) { m.fleeT -= dt; moveX = -dx / (dist || 1); moveZ = -dz / (dist || 1); speed *= 1.8; m.targetYaw = Math.atan2(moveX, moveZ); }
         else if (sp.skittish && !creative && dist < 10 && !player.sneaking) { m.fleeT = 3; }
-        else {
+        else if (sp.id === 'villager') {
+          // Intelligent Villager Routine: work by day, return home & sleep at night!
+          if (daylight < 0.35 && m.home) {
+            const hd = Math.hypot(m.home.x - m.pos.x, m.home.z - m.pos.z);
+            if (hd > 2.2) {
+              m.targetYaw = Math.atan2(m.home.x - m.pos.x, m.home.z - m.pos.z);
+              moveX = Math.sin(m.yaw); moveZ = Math.cos(m.yaw); speed *= 0.6;
+              m.vilState = 'walking';
+            } else {
+              m.vilState = 'sleeping';
+            }
+          } else {
+            if (m.timer <= 0) {
+              m.timer = 3 + Math.random() * 5;
+              const r = Math.random();
+              m.vilState = r < 0.4 ? 'working' : r < 0.8 ? 'walking' : 'idle';
+              m.targetYaw = Math.random() * Math.PI * 2;
+              if (m.home && Math.hypot(m.pos.x - m.home.x, m.pos.z - m.home.z) > 20)
+                m.targetYaw = Math.atan2(m.home.x - m.pos.x, m.home.z - m.pos.z);
+            }
+            if (m.vilState === 'walking') { moveX = Math.sin(m.yaw); moveZ = Math.cos(m.yaw); speed *= 0.45; }
+          }
+        } else {
           if (m.timer <= 0) {
             m.timer = 2 + Math.random() * 5;
             m.state = Math.random() < 0.55 ? 'walk' : 'idle';
@@ -882,8 +918,8 @@ export class MobManager {
     set('legL', 'x', sw); set('legR', 'x', -sw);
     const armsF = (sp.armsForward && aggro) ? -1.4 : 0;
     m.anim -= dt;
-    const swing = m.anim > 0 ? -Math.sin(((0.35 - m.anim) / 0.35) * Math.PI) * 1.6 : 0;
-    set('armL', 'x', -sw * 0.8 + armsF); set('armR', 'x', sw * 0.8 + armsF + swing);
+    const swing = m.anim > 0 ? -Math.sin(((0.35 - m.anim) / 0.35) * Math.PI) * 1.6 : (m.vilState === 'working' ? -0.65 + Math.sin(t * 7 + m.id) * 0.45 : 0);
+    set('armL', 'x', -sw * 0.8 + armsF + (m.vilState === 'working' ? -0.55 : 0)); set('armR', 'x', sw * 0.8 + armsF + swing);
     if (P.head) {
       if (player && dist < 8 && !sp.fly && (m.tamed || sp.kind === 'passive' || sp.id === 'villager')) {
         let lookY = Math.atan2(player.pos.x - m.pos.x, player.pos.z - m.pos.z) - m.yaw;
@@ -908,18 +944,48 @@ export class MobManager {
     }
     if (P.neck1) P.neck1.rotation.x = P.neck1.userData.base.x + Math.sin(t * 1.1) * 0.08;
     const b = P.__body;
-    if (sp.fly) {
+    // Expressive Wolf & Villager animation state machine: sleeping, sitting, working, walking, running, following!
+    if (m.vilState === 'sleeping') {
+      b.rotation.x = -Math.PI * 0.48;
+      b.rotation.z = 0;
+      b.position.y = 0.22;
+      set('armL', 'x', 0); set('armR', 'x', 0); set('legL', 'x', 0); set('legR', 'x', 0);
+    } else if (m.wolfState === 'sleeping') {
+      b.position.y = -0.32;
+      b.rotation.x = 0;
+      b.rotation.z = 0.24;
+      set('legFL', 'x', -1.15); set('legFR', 'x', -1.05);
+      set('legBL', 'x', 1.1); set('legBR', 'x', 1.15);
+      if (P.head) { P.head.rotation.x = 0.42; P.head.rotation.y = 0.35; }
+      if (P.tail) P.tail.rotation.y = Math.sin(t * 1.4 + m.id) * 0.08;
+      if (P.torso) P.torso.scale.y = 1 + Math.sin(t * 1.8 + m.id) * 0.035;
+    } else if (m.wolfState === 'sitting') {
+      b.position.y = -0.14;
+      b.rotation.x = -0.4;
+      b.rotation.z = 0;
+      set('legFL', 'x', 0.38); set('legFR', 'x', 0.38);
+      set('legBL', 'x', -1.12); set('legBR', 'x', -1.12);
+      if (P.tail) P.tail.rotation.y = Math.sin(t * 8 + m.id) * 0.45;
+    } else if (m.wolfState === 'running') {
+      const gallop = Math.sin(m.phase * 1.45) * 0.95;
+      set('legFL', 'x', gallop); set('legFR', 'x', gallop * 0.85);
+      set('legBL', 'x', -gallop); set('legBR', 'x', -gallop * 0.85);
+      b.rotation.x = -0.1 + Math.cos(m.phase * 1.45) * 0.1;
+      b.rotation.z = 0;
+      b.position.y = Math.abs(Math.sin(m.phase * 1.45)) * 0.14;
+    } else if (sp.fly) {
       b.rotation.x = -Math.max(-0.4, Math.min(0.4, m.vel.y * 0.05));
       let turn = m.targetYaw - m.yaw;
       while (turn > Math.PI) turn -= Math.PI * 2;
       while (turn < -Math.PI) turn += Math.PI * 2;
       b.rotation.z = Math.max(-0.38, Math.min(0.38, -turn * 0.45));
+      b.position.y = Math.sin(t * 2 + m.id) * 0.14;
     } else {
-      // Subtle living breathing motion on torso
+      b.rotation.x = 0; b.rotation.z = 0;
       const breathe = 1 + Math.sin(t * 2.2 + m.id) * 0.018;
       if (P.torso) P.torso.scale.y = breathe;
+      b.position.y = Math.abs(Math.sin(m.phase)) * Math.min(0.06, spd * 0.03);
     }
-    b.position.y = sp.fly ? Math.sin(t * 2 + m.id) * 0.14 : Math.abs(Math.sin(m.phase)) * Math.min(0.06, spd * 0.03);
     const red = m.hurtT > 0;
     if (red !== m._red) {
       m._red = red;
@@ -944,8 +1010,9 @@ export class MobManager {
   }
 
   damage(m, amt, player) {
-    if (m.dead) return;
+    if (m.dead || m.injured) return;
     m.hp -= amt; m.hurtT = 0.25;
+    if (this.game.spawnDamageNumber) this.game.spawnDamageNumber(m.pos.x, m.pos.y + m.h + 0.35, m.pos.z, Math.round(amt), amt >= 14);
     sfx('mobhurt', { pitch: m.sp.pitch });
     if (player) {
       const dx = m.pos.x - player.pos.x, dz = m.pos.z - player.pos.z, d = Math.hypot(dx, dz) || 1;

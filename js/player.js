@@ -434,7 +434,18 @@ export class Player {
       return;
     }
 
+    // First Quest: The Injured Wolf & Companion Sit/Follow toggle
+    if (t && t.mob && t.mob.questWolf && this.game.quest) {
+      if (this.game.quest.interactWolf(t.mob, this)) { this.swing = 1; return; }
+    }
     // Taming Wolves, Fire Wolves, White Wolves & Cats + Feeding passive animals
+    if (t && t.mob && t.mob.tamed && t.mob.sp.id.includes('wolf') && !hi) {
+      t.mob.sitting = !t.mob.sitting;
+      t.mob.wolfState = t.mob.sitting ? 'sitting' : 'following';
+      sfx('sit');
+      this.game.chat(t.mob.sitting ? `${t.mob.sp.label} sits.` : `${t.mob.sp.label} follows you!`);
+      return;
+    }
     if (t && t.mob && hi && this.game.mobs.tryTameOrFeed && this.game.mobs.tryTameOrFeed(t.mob, hi, this)) {
       this.swing = 1;
       if (this.mode !== 'creative') {

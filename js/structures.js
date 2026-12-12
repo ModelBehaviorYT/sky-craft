@@ -45,6 +45,8 @@ export const STRUCT_RADIUS = {
   village: 46, castle: 26, ice_castle: 28, kneeling_king: 16,
   shipwreck: 14, camp: 10, pyramid: 18, temple: 14, ruin: 8,
   goblin_camp: 12, arcane_shrine: 12,
+  ancient_library: 14, watchtower: 10, mountain_fortress: 22,
+  abandoned_mine: 18, underground_ruins: 14,
 };
 
 const cellCache = new Map();
@@ -64,13 +66,13 @@ export function structureInCell(gen, rx, rz) {
     const q = r();
     if (b === 0) type = q < 0.7 ? 'shipwreck' : null;
     else if (b === 10) type = q < 0.5 ? 'shipwreck' : 'village';
-    else if (b === 8) type = q < 0.35 ? 'pyramid' : q < 0.72 ? 'village' : 'camp';
-    else if (b === 5 || b === 7) type = q < 0.44 ? 'ice_castle' : q < 0.76 ? 'village' : 'kneeling_king';
-    else if (b === 4) type = q < 0.24 ? 'ice_castle' : q < 0.58 ? 'village' : q < 0.78 ? 'kneeling_king' : 'camp';
-    else if (b === 3) type = q < 0.36 ? 'temple' : q < 0.64 ? 'goblin_camp' : q < 0.84 ? 'village' : 'arcane_shrine';
-    else if (b === 6) type = q < 0.34 ? 'castle' : q < 0.56 ? 'kneeling_king' : q < 0.76 ? 'village' : 'arcane_shrine';
-    else if (b === 9) type = q < 0.38 ? 'village' : q < 0.62 ? 'temple' : q < 0.82 ? 'arcane_shrine' : 'camp';
-    else type = q < 0.38 ? 'village' : q < 0.56 ? 'castle' : q < 0.68 ? 'kneeling_king' : q < 0.78 ? 'arcane_shrine' : q < 0.86 ? 'camp' : q < 0.93 ? 'goblin_camp' : 'temple';
+    else if (b === 8) type = q < 0.34 ? 'pyramid' : q < 0.66 ? 'village' : q < 0.84 ? 'watchtower' : 'camp';
+    else if (b === 5 || b === 7) type = q < 0.36 ? 'ice_castle' : q < 0.62 ? 'mountain_fortress' : q < 0.84 ? 'village' : 'kneeling_king';
+    else if (b === 4) type = q < 0.22 ? 'ice_castle' : q < 0.52 ? 'village' : q < 0.72 ? 'watchtower' : q < 0.88 ? 'kneeling_king' : 'camp';
+    else if (b === 3) type = q < 0.28 ? 'temple' : q < 0.50 ? 'goblin_camp' : q < 0.68 ? 'ancient_library' : q < 0.84 ? 'village' : 'underground_ruins';
+    else if (b === 6) type = q < 0.28 ? 'mountain_fortress' : q < 0.48 ? 'castle' : q < 0.64 ? 'abandoned_mine' : q < 0.78 ? 'kneeling_king' : q < 0.90 ? 'watchtower' : 'arcane_shrine';
+    else if (b === 9) type = q < 0.32 ? 'village' : q < 0.52 ? 'ancient_library' : q < 0.70 ? 'temple' : q < 0.85 ? 'abandoned_mine' : 'arcane_shrine';
+    else type = q < 0.28 ? 'village' : q < 0.42 ? 'castle' : q < 0.54 ? 'ancient_library' : q < 0.64 ? 'watchtower' : q < 0.74 ? 'kneeling_king' : q < 0.82 ? 'arcane_shrine' : q < 0.90 ? 'abandoned_mine' : q < 0.96 ? 'underground_ruins' : 'camp';
 
     if (type) {
       res = { type, x, z, y: c.h, biome: b, seed: Math.floor(r() * 1e9) };
@@ -580,13 +582,181 @@ const BUILDERS = {
     }
     set(s.x, y, s.z, B.chest);
   },
+
+  ancient_library(s, set, rnd) {
+    // Multi-story medieval vaulted library with floor-to-ceiling bookshelves, stained glass, grimoires & reading hall
+    const y = G.column(s.x, s.z).h + 1, R = 8;
+    foundation(set, s.x - R - 1, s.z - R - 1, s.x + R + 1, s.z + R + 1, y, B.stone_bricks);
+    clearAbove(set, s.x - R - 1, s.z - R - 1, s.x + R + 1, s.z + R + 1, y, 22);
+    box(set, s.x - R, y - 1, s.z - R, s.x + R, y - 1, s.z + R, B.polished_stone);
+    for (let yy = y; yy < y + 10; yy++) for (let dz = -R; dz <= R; dz++) for (let dx = -R; dx <= R; dx++) {
+      const ex = Math.abs(dx) === R, ez = Math.abs(dz) === R;
+      if (!(ex || ez)) continue;
+      let id = (ex && ez) ? B.timber_log : B.stone_bricks;
+      if (!(ex && ez) && (yy === y + 2 || yy === y + 3 || yy === y + 6 || yy === y + 7) && (dx % 4 === 0 || dz % 4 === 0)) id = B.arcane_glass;
+      set(s.x + dx, yy, s.z + dz, id);
+    }
+    // Pitched slate roof
+    for (let i = 0; i <= R + 1; i++) {
+      for (let dx = -R - 1; dx <= R + 1; dx++) {
+        set(s.x + dx, y + 10 + i, s.z - R - 1 + i, B.slate_roof);
+        set(s.x + dx, y + 10 + i, s.z + R + 1 - i, B.slate_roof);
+      }
+    }
+    // Grand doorway with arcane door
+    for (let yy = y; yy < y + 4; yy++) for (let dx = -1; dx <= 1; dx++) set(s.x + dx, yy, s.z - R, 0);
+    set(s.x, y, s.z - R, B.arcane_door);
+    set(s.x - 2, y + 3, s.z - R - 1, B.arcane_lantern); set(s.x + 2, y + 3, s.z - R - 1, B.arcane_lantern);
+    // Towering interior bookshelves + mezzanine balcony
+    for (const bx of [-6, -3, 3, 6]) for (let bz = -4; bz <= 5; bz += 2) {
+      for (let yy = 0; yy < 4; yy++) set(s.x + bx, y + yy, s.z + bz, B.bookshelf);
+      set(s.x + bx, y + 4, s.z + bz, B.lantern);
+    }
+    for (let dx = -R + 1; dx < R; dx++) { set(s.x + dx, y + 5, s.z + R - 2, B.oak_slab); set(s.x + dx, y + 5, s.z + R - 1, B.oak_planks); }
+    for (let dx = -5; dx <= 5; dx++) { set(s.x + dx, y + 6, s.z + R - 1, B.bookshelf); set(s.x + dx, y + 7, s.z + R - 1, B.bookshelf); }
+    // Reading tables, chairs, open grimoires & treasure chests
+    for (let z = -5; z <= 4; z++) set(s.x, y, s.z + z, B.red_carpet);
+    set(s.x, y, s.z + 5, B.open_grimoire);
+    set(s.x - 2, y, s.z + 5, B.spell_altar);
+    set(s.x + 2, y, s.z + 5, B.chest);
+    set(s.x - 2, y, s.z - 2, B.table); set(s.x - 2, y + 1, s.z - 2, B.books); set(s.x - 1, y, s.z - 2, B.chair);
+    set(s.x + 2, y, s.z - 2, B.table); set(s.x + 2, y + 1, s.z - 2, B.books); set(s.x + 1, y, s.z - 2, B.chair);
+  },
+
+  watchtower(s, set, rnd) {
+    // Medieval stone & timber lookout watchtower with battlements, interior floors & blazing beacon brazier
+    const y = G.column(s.x, s.z).h + 1, R = 4, H_TOW = 19;
+    foundation(set, s.x - R - 1, s.z - R - 1, s.x + R + 1, s.z + R + 1, y, B.cobble);
+    clearAbove(set, s.x - R - 1, s.z - R - 1, s.x + R + 1, s.z + R + 1, y, H_TOW + 8);
+    box(set, s.x - R, y - 1, s.z - R, s.x + R, y - 1, s.z + R, B.stone_bricks);
+    for (let yy = 0; yy < H_TOW; yy++) for (let dz = -R; dz <= R; dz++) for (let dx = -R; dx <= R; dx++) {
+      const ex = Math.abs(dx) === R, ez = Math.abs(dz) === R;
+      if (ex || ez) {
+        const slit = (yy % 5 === 2) && (dx === 0 || dz === 0) && !(ex && ez);
+        set(s.x + dx, y + yy, s.z + dz, slit ? 0 : (ex && ez ? B.timber_log : (rnd() < 0.2 ? B.mossy_stone_bricks : B.stone_bricks)));
+      } else if (yy > 0 && yy % 6 === 0) {
+        set(s.x + dx, y + yy, s.z + dz, (dx === 0 && dz === 0) ? 0 : B.timber_planks);
+      }
+    }
+    // Overhanging wooden parapet & battlements
+    for (let dz = -R - 1; dz <= R + 1; dz++) for (let dx = -R - 1; dx <= R + 1; dx++) {
+      set(s.x + dx, y + H_TOW, s.z + dz, B.stone_bricks);
+      const edge = Math.abs(dx) === R + 1 || Math.abs(dz) === R + 1;
+      if (edge && ((dx + dz) & 1) === 0) set(s.x + dx, y + H_TOW + 1, s.z + dz, B.stone_bricks);
+    }
+    set(s.x, y + H_TOW + 1, s.z, B.brazier);
+    set(s.x - 2, y + H_TOW + 1, s.z - 2, B.banner_gold); set(s.x + 2, y + H_TOW + 1, s.z + 2, B.banner_red);
+    // Entrance door, barrels, chests & lanterns
+    set(s.x, y, s.z - R, B.oak_door); set(s.x, y + 1, s.z - R, 0);
+    set(s.x - 2, y, s.z + 2, B.chest); set(s.x + 2, y, s.z + 2, B.barrel);
+    set(s.x, y + 6 + 1, s.z + 2, B.chest);
+    set(s.x, y + 4, s.z, B.lantern); set(s.x, y + 11, s.z, B.lantern);
+  },
+
+  mountain_fortress(s, set, rnd) {
+    // Fortified high-altitude stone citadel with ramparts, iron gate, smithy, throne hall & banners
+    const y = G.column(s.x, s.z).h + 1, R = 13;
+    foundation(set, s.x - R - 1, s.z - R - 1, s.x + R + 1, s.z + R + 1, y, B.slate_bricks);
+    clearAbove(set, s.x - R - 1, s.z - R - 1, s.x + R + 1, s.z + R + 1, y, 26);
+    box(set, s.x - R, y - 1, s.z - R, s.x + R, y - 1, s.z + R, B.cobbled_slate);
+    for (let yy = y; yy < y + 9; yy++) for (let i = -R; i <= R; i++) {
+      const m = (yy - y) % 4 === 0 ? B.slate_bricks : B.stone_bricks;
+      set(s.x + i, yy, s.z - R, m); set(s.x + i, yy, s.z + R, m);
+      set(s.x - R, yy, s.z + i, m); set(s.x + R, yy, s.z + i, m);
+    }
+    for (let i = -R; i <= R; i += 2) {
+      set(s.x + i, y + 9, s.z - R, B.slate_bricks); set(s.x + i, y + 9, s.z + R, B.slate_bricks);
+      set(s.x - R, y + 9, s.z + i, B.slate_bricks); set(s.x + R, y + 9, s.z + i, B.slate_bricks);
+    }
+    for (let yy = y; yy < y + 5; yy++) for (let dx = -2; dx <= 2; dx++) set(s.x + dx, yy, s.z - R, 0);
+    set(s.x, y, s.z - R, B.iron_door);
+    // Corner bastions with flaming braziers
+    for (const [ax, az] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
+      const bx = s.x + ax * R, bz = s.z + az * R;
+      box(set, bx - 2, y, bz - 2, bx + 2, y + 13, bz + 2, B.slate_bricks);
+      box(set, bx - 1, y + 1, bz - 1, bx + 1, y + 12, bz + 1, 0);
+      set(bx, y + 14, bz, B.brazier);
+    }
+    // Inner keep hall with royal throne, furnace smithy, chests & banners
+    box(set, s.x - 5, y, s.z - 4, s.x + 5, y + 9, s.z + 6, B.stone_bricks);
+    box(set, s.x - 4, y, s.z - 3, s.x + 4, y + 8, s.z + 5, 0);
+    set(s.x, y, s.z - 4, B.iron_door); set(s.x, y + 1, s.z - 4, 0);
+    set(s.x, y, s.z + 4, B.royal_throne);
+    set(s.x - 3, y, s.z + 4, B.chest); set(s.x + 3, y, s.z + 4, B.chest);
+    set(s.x - 3, y, s.z - 1, B.furnace); set(s.x - 3, y, s.z, B.crafting_bench);
+    set(s.x, y + 6, s.z + 1, B.arcane_lantern);
+    set(s.x - 2, y + 3, s.z - R - 1, B.banner_blue); set(s.x + 2, y + 3, s.z - R - 1, B.banner_blue);
+  },
+
+  abandoned_mine(s, set, rnd) {
+    // Subterranean timber-braced mineshaft with minecart rails, rich ore veins, lanterns & chests + surface minehead entrance!
+    const topY = G.column(s.x, s.z).h + 1;
+    const my = Math.max(16, topY - 14);
+    // Surface timber minehead & ladder/stair shaft down
+    for (let yy = 0; yy < 4; yy++) {
+      set(s.x - 2, topY + yy, s.z - 2, B.timber_log); set(s.x + 2, topY + yy, s.z - 2, B.timber_log);
+      set(s.x - 2, topY + yy, s.z + 2, B.timber_log); set(s.x + 2, topY + yy, s.z + 2, B.timber_log);
+    }
+    box(set, s.x - 2, topY + 4, s.z - 2, s.x + 2, topY + 4, s.z + 2, B.timber_planks);
+    set(s.x, topY + 3, s.z - 2, B.lantern);
+    // Carve vertical entrance shaft with stone stairs / safe descent
+    for (let y = my; y <= topY + 2; y++) for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) {
+      set(s.x + dx, y, s.z + dz, 0);
+    }
+    // Cross-shaped subterranean timber mine tunnels with rails & ore deposits
+    const ores = [B.iron_ore, B.gold_ore, B.diamond_ore, B.emerald_ore, B.coal_ore, B.mithril_ore];
+    for (let i = -14; i <= 14; i++) {
+      // North-South gallery
+      for (let yy = 0; yy < 4; yy++) for (let w = -1; w <= 1; w++) set(s.x + w, my + yy, s.z + i, 0);
+      set(s.x, my - 1, s.z + i, B.timber_planks);
+      set(s.x, my, s.z + i, B.mine_rail);
+      if (i % 4 === 0) {
+        for (let yy = 0; yy < 4; yy++) { set(s.x - 2, my + yy, s.z + i, B.timber_log); set(s.x + 2, my + yy, s.z + i, B.timber_log); }
+        for (let w = -2; w <= 2; w++) set(s.x + w, my + 4, s.z + i, B.timber_planks);
+        set(s.x - 1, my + 3, s.z + i, B.lantern);
+      }
+      if (rnd() < 0.25) set(s.x + (rnd() < 0.5 ? -2 : 2), my + 1, s.z + i, ores[Math.floor(rnd() * ores.length)]);
+      // East-West gallery
+      for (let yy = 0; yy < 4; yy++) for (let w = -1; w <= 1; w++) set(s.x + i, my + yy, s.z + w, 0);
+      set(s.x + i, my - 1, s.z, B.timber_planks);
+      set(s.x + i, my, s.z, B.mine_rail);
+    }
+    set(s.x + 12, my, s.z + 1, B.chest); set(s.x - 12, my, s.z - 1, B.chest);
+    set(s.x + 1, my, s.z + 12, B.barrel); set(s.x - 1, my, s.z - 12, B.chest);
+  },
+
+  underground_ruins(s, set, rnd) {
+    // Subterranean mossy rune-brick chamber with glowing crystal shrine, arches, glowshrooms & surface ruin marker
+    const topY = G.column(s.x, s.z).h + 1;
+    const ry = Math.max(14, topY - 12);
+    // Surface ruin archway marking the buried vault
+    for (let yy = 0; yy < 4; yy++) { set(s.x - 2, topY + yy, s.z, B.mossy_stone_bricks); set(s.x + 2, topY + yy, s.z, B.mossy_stone_bricks); }
+    for (let dx = -2; dx <= 2; dx++) set(s.x + dx, topY + 4, s.z, B.rune_stone);
+    set(s.x, topY + 5, s.z, B.amethyst_crystal);
+    // Underground vaulted rune chamber
+    const R = 7;
+    box(set, s.x - R - 1, ry - 1, s.z - R - 1, s.x + R + 1, ry + 6, s.z + R + 1, B.mossy_stone_bricks);
+    box(set, s.x - R, ry, s.z - R, s.x + R, ry + 5, s.z + R, 0);
+    for (const [dx, dz] of [[-4, -4], [4, -4], [-4, 4], [4, 4]]) {
+      for (let yy = 0; yy < 5; yy++) set(s.x + dx, ry + yy, s.z + dz, yy === 2 ? B.rune_pillar : B.stone_bricks_pillar);
+    }
+    set(s.x, ry, s.z, B.spell_altar);
+    set(s.x - 2, ry, s.z, B.chest); set(s.x + 2, ry, s.z, B.chest);
+    set(s.x, ry, s.z + 3, B.amethyst_crystal); set(s.x, ry, s.z - 3, B.starlight_crystal);
+    set(s.x - 5, ry, s.z + 2, B.glow_mushroom); set(s.x + 5, ry, s.z - 2, B.glow_mushroom);
+  },
 };
 
 export function chestLoot(type, rnd) {
   const tables = {
-    starter_cave: [['apple', 3], ['bread', 2], ['stick', 6], ['torch', 4], ['arcane_lantern', 2], ['recall_stone', 1]],
+    starter_cave: [['apple', 3], ['bread', 2], ['healing_herb', 2], ['stick', 6], ['torch', 4], ['arcane_lantern', 2], ['recall_stone', 1]],
     village: [['bread', 4], ['apple', 3], ['wheat_item', 6], ['iron_ingot', 2], ['stone_pickaxe', 1], ['book', 2], ['emerald', 1], ['longbow', 1], ['arrow', 8]],
-    castle: [['iron_ingot', 5], ['gold_ingot', 3], ['iron_sword', 1], ['arcane_sword', 1], ['steak', 4], ['ruby', 1], ['sapphire', 1], ['golden_apple', 1], ['mithril_ingot', 2]],
+    castle: [['iron_ingot', 5], ['gold_ingot', 3], ['diamond', 2], ['iron_sword', 1], ['arcane_sword', 1], ['steak', 4], ['ruby', 1], ['sapphire', 1], ['golden_apple', 1], ['mithril_ingot', 2]],
+    mountain_fortress: [['iron_ingot', 6], ['diamond', 2], ['mithril_ingot', 3], ['diamond_sword', 1], ['longbow', 1], ['arrow', 16], ['golden_apple', 1]],
+    ancient_library: [['book', 8], ['arcane_staff', 1], ['frost_staff', 1], ['recall_stone', 1], ['amethyst_crystal', 4], ['starlight_crystal', 3], ['emerald', 2]],
+    watchtower: [['longbow', 1], ['arrow', 16], ['bread', 4], ['iron_sword', 1], ['lantern', 4], ['gold_ingot', 2]],
+    abandoned_mine: [['coal', 8], ['iron_ingot', 5], ['gold_ingot', 3], ['diamond', 2], ['mine_rail', 12], ['iron_pickaxe', 1], ['torch', 12]],
+    underground_ruins: [['diamond', 2], ['emerald', 3], ['starlight_crystal', 4], ['amethyst_crystal', 4], ['rune_stone', 8], ['arcane_sword', 1], ['golden_apple', 1]],
     ice_castle: [['ice_crystal', 4], ['frost_crystal', 3], ['frost_blade', 1], ['frost_staff', 1], ['frost_scale', 1], ['silver_ingot', 3], ['adamant', 1]],
     pyramid: [['gold_ingot', 6], ['ruby', 2], ['emerald', 2], ['ember_blade', 1], ['ember_staff', 1], ['gold_sword', 1], ['golden_apple', 1], ['adamant', 1]],
     temple: [['emerald', 3], ['gold_ingot', 3], ['book', 3], ['golem_core', 1], ['rune_stone', 6], ['mithril_ingot', 2]],

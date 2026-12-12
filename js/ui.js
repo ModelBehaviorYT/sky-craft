@@ -491,12 +491,18 @@ export function setupInput(game) {
       if (!$('inventory').classList.contains('hidden')) { game.ui.closeInventory(); return; }
       if (!$('dailyModal').classList.contains('hidden')) { game.closeDailyModal(); return; }
       if ($('tradeModal') && !$('tradeModal').classList.contains('hidden')) { game.closeVillagerTrade(); return; }
+      if ($('mapModal') && !$('mapModal').classList.contains('hidden')) { game.closeMapModal(); return; }
       if (!$('settings').classList.contains('hidden')) { $('btnSettingsBack').click(); return; }
       if (!$('pause').classList.contains('hidden')) { game.setPaused(false, 'menu'); return; }
       if (!game.paused && !(pl && pl.dead)) {
         try { document.exitPointerLock && document.exitPointerLock(); } catch (err) { }
         game.setPaused(true, 'menu');
       }
+      return;
+    }
+    if (k === 'KeyM') {
+      if ($('mapModal') && $('mapModal').classList.contains('hidden')) { if (!game.paused) game.openMapModal('game'); }
+      else if ($('mapModal')) game.closeMapModal();
       return;
     }
     if (k === 'KeyP') {
@@ -570,7 +576,7 @@ export function setupInput(game) {
   });
   document.addEventListener('pointerlockchange', () => {
     const pl = game.player;
-    const isModalOpen = !$('inventory').classList.contains('hidden') || !$('dailyModal').classList.contains('hidden') || ($('tradeModal') && !$('tradeModal').classList.contains('hidden'));
+    const isModalOpen = !$('inventory').classList.contains('hidden') || !$('dailyModal').classList.contains('hidden') || ($('tradeModal') && !$('tradeModal').classList.contains('hidden')) || ($('mapModal') && !$('mapModal').classList.contains('hidden'));
     if (document.pointerLockElement !== canvas && game.playing && !game.paused && !touchMode() && !(pl && pl.dead) && !isModalOpen) {
       game.setPaused(true, 'menu');
     }
@@ -644,11 +650,13 @@ export function setupInput(game) {
   bindHold($('jumpBtn'), () => p().input.jump = true, () => p().input.jump = false);
   bindHold($('breakBtn'), () => p().input.attack = true, () => p().input.attack = false);
   bindHold($('placeBtn'), () => p().tryUse(game.world), null);
+  bindHold($('interactBtn'), () => p().tryUse(game.world), null);
   bindHold($('flyBtn'), () => p().toggleFly(), null);
   bindHold($('flyDownBtn'), () => p().input.flyDown = true, () => p().input.flyDown = false);
   bindHold($('invBtn'), () => { if ($('inventory').classList.contains('hidden')) game.ui.openInventory(); else game.ui.closeInventory(); }, null);
   bindHold($('pauseBtn'), () => game.setPaused(true, 'menu'), null);
   bindHold($('viewBtn'), () => p().thirdPerson = !p().thirdPerson, null);
+  bindHold($('hudMapBtn'), () => game.openMapModal && game.openMapModal('game'), null);
   bindHold($('hudDailyBtn'), () => game.openDailyModal('game'), null);
   $('btnCloseInv').onclick = () => game.ui.closeInventory();
 

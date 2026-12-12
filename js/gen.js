@@ -206,7 +206,7 @@ export class Generator {
     const ORES = [
       [B.coal_ore, 22, 8, 4, 130], [B.copper_ore, 10, 6, 10, 90], [B.iron_ore, 12, 6, 4, 70],
       [B.silver_ore, 5, 5, 4, 45], [B.gold_ore, 4, 5, 4, 34], [B.ruby_ore, 2, 4, 4, 24],
-      [B.sapphire_ore, 2, 4, 4, 24], [B.emerald_ore, 1.3, 3, 30, 140], [B.adamant_ore, 1.1, 3, 4, 16],
+      [B.sapphire_ore, 2, 4, 4, 24], [B.emerald_ore, 1.3, 3, 30, 140], [B.diamond_ore, 1.5, 4, 4, 20], [B.adamant_ore, 1.1, 3, 4, 16],
       [B.mithril_ore, 1.6, 4, 8, 36], [B.moonstone_ore, 1.5, 4, 14, 56], [B.sunstone_ore, 1.4, 4, 10, 48],
       [B.voidstone_ore, 1.0, 3, 4, 18],
     ];
@@ -267,8 +267,8 @@ export class Generator {
     const tree = (kind, rr) => TREES[kind](x, y + 1, z, set, rr);
     switch (b) {
       case BIOME.PLAINS:
-        if (r < 0.0045) tree(r2 < 0.62 ? 'oak' : r2 < 0.85 ? 'beech' : r2 < 0.94 ? 'aspen' : 'wisteria', r3);
-        else if (inside && r < 0.2) set(x, y + 1, z, r2 < 0.82 ? B.tall_grass : (r3 < 0.32 ? B.flower_red : r3 < 0.6 ? B.flower_yellow : r3 < 0.85 ? B.flower_blue : B.moonflower), false);
+        if (r < 0.0045) tree(r2 < 0.56 ? 'oak' : r2 < 0.76 ? 'beech' : r2 < 0.86 ? 'aspen' : r2 < 0.94 ? 'acacia' : 'wisteria', r3);
+        else if (inside && r < 0.2) set(x, y + 1, z, r2 < 0.8 ? B.tall_grass : (r3 < 0.28 ? B.flower_red : r3 < 0.52 ? B.flower_yellow : r3 < 0.74 ? B.flower_blue : r3 < 0.9 ? B.healing_herb : B.moonflower), false);
         else if (inside && r < 0.202) set(x, y + 1, z, B.wheat, false);
         break;
       case BIOME.FOREST:
@@ -384,6 +384,9 @@ const TREES = {
   darkwood(x, y, z, set, r) { const h = 7 + (r * 4 | 0); for (const [a, b] of [[0, 0], [1, 0], [0, 1], [1, 1]]) trunk(set, x + a, y, z + b, h, B.darkwood_log); blob(set, x, y + h, z, 4, 3, 4, B.darkwood_leaves); },
   elderwood(x, y, z, set, r) { const h = 9 + (r * 4 | 0); trunk(set, x, y, z, h, B.elderwood_log); blob(set, x, y + h, z, 4, 3, 4, B.elderwood_leaves); },
   gumboab(x, y, z, set, r) { const h = 6 + (r * 3 | 0); for (const [a, b] of [[0, 0], [1, 0], [0, 1], [1, 1]]) trunk(set, x + a, y, z + b, h, B.gumboab_log); blob(set, x, y + h + 1, z, 4, 1, 4, B.gumboab_leaves); },
+  pine(x, y, z, set, r) { const h = 10 + (r * 5 | 0); trunk(set, x, y, z, h, B.pine_log); cone(set, x, y + 3, z, h - 2, 3, B.pine_leaves); },
+  acacia(x, y, z, set, r) { const h = 6 + (r * 3 | 0); trunk(set, x, y, z, h - 2, B.acacia_log); set(x + 1, y + h - 2, z, B.acacia_log); set(x + 2, y + h - 1, z, B.acacia_log); blob(set, x + 2, y + h, z, 4, 1, 4, B.acacia_leaves); },
+  ancient(x, y, z, set, r) { const h = 10 + (r * 4 | 0); for (const [a, b] of [[0, 0], [1, 0], [0, 1], [1, 1]]) trunk(set, x + a, y, z + b, h, B.ancient_log); blob(set, x, y + h, z, 5, 3, 5, B.ancient_leaves); set(x, y + h + 3, z, B.starlight_crystal, false); },
   jungle(x, y, z, set, r) { const h = 8 + (r * 5 | 0); trunk(set, x, y, z, h, B.jungle_log); blob(set, x, y + h, z, 4, 2, 4, B.jungle_leaves); },
   bamboo(x, y, z, set, r) { const h = 6 + (r * 6 | 0); trunk(set, x, y, z, h, B.bamboo_log); set(x, y + h, z, B.bamboo_leaves, false); set(x + 1, y + h - 1, z, B.bamboo_leaves, false); set(x - 1, y + h - 1, z, B.bamboo_leaves, false); },
   timber(x, y, z, set, r) {

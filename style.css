@@ -9,9 +9,10 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #0a0814; col
 .hidden { display: none !important; }
 .screen { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; z-index: 20; }
 
-/* ---------- mystical main menu ---------- */
-#menu { overflow: hidden; perspective: 900px; }
-.sky-bg { position: absolute; inset: 0; background: linear-gradient(180deg, #0b102b 0%, #1c2454 32%, #4a356e 58%, #b86c74 78%, #f0b672 95%); }
+/* ---------- mystical main menu (over live 3D Three.js floating castle & dragon!) ---------- */
+#menu { overflow: hidden; perspective: 900px; background: radial-gradient(ellipse at center, rgba(12, 10, 28, .08) 28%, rgba(10, 8, 22, .52) 100%); }
+.sky-bg { position: absolute; inset: 0; pointer-events: none; background: transparent; }
+.sky-bg .sun, .sky-bg .cloud, .sky-bg .mountains, .sky-bg .castle-sil, .sky-bg .ground-strip { display: none; }
 .stars-bg { position: absolute; inset: 0 0 42% 0;
   background-image:
     radial-gradient(2px 2px at 12% 18%, #fff8d4, transparent),
@@ -164,6 +165,12 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #0a0814; col
 #vignette { position: absolute; inset: 0; background: radial-gradient(ellipse at center, rgba(0,0,0,0) 55%, rgba(160,0,0,.6)); opacity: 0; transition: opacity .3s; }
 #water-overlay { position: absolute; inset: 0; background: rgba(24,72,146,.45); display: none; }
 #info { position: absolute; left: 8px; top: 8px; font-size: 13px; line-height: 1.38; text-shadow: 1px 1px 0 #000; white-space: pre; }
+#questBox { position: absolute; left: 8px; top: 52px; max-width: min(290px, 44vw); background: rgba(18, 14, 34, .76); border: 1.5px solid rgba(246, 216, 126, .62); border-radius: 7px; padding: 6px 10px; box-shadow: 0 3px 12px rgba(0,0,0,.45); }
+#questBox .qtitle { font-family: 'Cinzel', serif; font-size: 12px; font-weight: 700; color: #ffe284; }
+#questBox .qsub { font-size: 11px; color: #e2f6ff; margin-top: 2px; line-height: 1.25; }
+body.touch #questBox { top: 44px; max-width: 42vw; padding: 4px 8px; }
+body.touch #questBox .qtitle { font-size: 11px; }
+body.touch #questBox .qsub { font-size: 10px; }
 #compass { position: absolute; top: 8px; left: 50%; transform: translateX(-50%); width: min(320px, 44vw); pointer-events: none; text-align: center; }
 #compassTrack { position: relative; height: 24px; overflow: hidden; background: rgba(14, 12, 28, .62); border: 1.5px solid rgba(112, 244, 240, .45); border-radius: 999px; box-shadow: 0 2px 10px rgba(0, 0, 0, .4); }
 #compassTrack::after { content: ''; position: absolute; left: 50%; top: 0; bottom: 0; width: 2px; background: rgba(246, 216, 126, .85); transform: translateX(-50%); }
@@ -219,12 +226,22 @@ body.touch #modeBadge { top: 66px; right: 12px; }
 #jumpBtn { right: calc(24px + env(safe-area-inset-right)); bottom: calc(36px + env(safe-area-inset-bottom)); font-size: 14px; font-weight: 600; }
 #breakBtn { right: calc(108px + env(safe-area-inset-right)); bottom: calc(104px + env(safe-area-inset-bottom)); }
 #placeBtn { right: calc(24px + env(safe-area-inset-right)); bottom: calc(122px + env(safe-area-inset-bottom)); }
+#interactBtn { right: calc(114px + env(safe-area-inset-right)); bottom: calc(186px + env(safe-area-inset-bottom)); font-size: 18px; }
 #flyBtn { right: calc(108px + env(safe-area-inset-right)); bottom: calc(36px + env(safe-area-inset-bottom)); font-size: 12px; font-weight: 700; }
 #flyDownBtn { right: calc(162px + env(safe-area-inset-right)); bottom: calc(36px + env(safe-area-inset-bottom)); font-size: 15px; }
 #invBtn { right: calc(12px + env(safe-area-inset-right)); top: calc(12px + env(safe-area-inset-top)); }
 #pauseBtn { right: calc(64px + env(safe-area-inset-right)); top: calc(12px + env(safe-area-inset-top)); }
 #viewBtn { right: calc(116px + env(safe-area-inset-right)); top: calc(12px + env(safe-area-inset-top)); }
-#hudDailyBtn { right: calc(168px + env(safe-area-inset-right)); top: calc(12px + env(safe-area-inset-top)); }
+#hudMapBtn { right: calc(168px + env(safe-area-inset-right)); top: calc(12px + env(safe-area-inset-top)); }
+#hudDailyBtn { right: calc(220px + env(safe-area-inset-right)); top: calc(12px + env(safe-area-inset-top)); }
+.map-wrap { display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; align-items: flex-start; }
+#mapCanvas { border: 3px solid #d8b858; border-radius: 8px; max-width: 100%; height: auto; box-shadow: 0 8px 24px rgba(0,0,0,.55); image-rendering: pixelated; }
+.map-side { flex: 1; min-width: 210px; max-height: 360px; overflow: auto; }
+.map-side h3 { margin: 0 0 6px; color: #f6d87e; font-size: 16px; }
+.map-list { display: flex; flex-direction: column; gap: 6px; }
+.map-item { display: flex; justify-content: space-between; align-items: center; gap: 8px; background: rgba(255,255,255,.07); border: 1px solid rgba(112,244,240,.28); border-radius: 6px; padding: 6px 10px; font-size: 13px; color: #eef8ff; }
+.map-item.clickable { cursor: pointer; }
+.map-item.clickable:hover { background: rgba(112,244,240,.18); border-color: #72f8ff; }
 body.touch #stats { bottom: 64px; }
 body.touch #info { font-size: 11px; }
 body.touch #chat { bottom: calc(var(--pad-size) + 42px); max-width: 48vw; font-size: 12px; }
@@ -261,6 +278,8 @@ body.touch #chat { bottom: calc(var(--pad-size) + 42px); max-width: 48vw; font-s
   body.touch #rotateHint { display: block; top: 142px; }
   body.touch #compass { top: 64px; left: 50%; transform: translateX(-50%); width: min(260px, 76vw); }
   body.touch #modeBadge { top: 112px; right: 10px; font-size: 11px; }
+  body.touch #questBox { top: 180px; left: 8px; max-width: calc(100vw - 16px); }
+  body.touch #interactBtn { right: calc(14px + env(safe-area-inset-right)); bottom: calc(var(--pad-size) + 114px); }
   body.touch #hotbar { bottom: calc(var(--pad-size) + 52px); transform: translateX(-50%) scale(calc(var(--ui-scale) * 0.74)); }
   body.touch #stats { bottom: calc(var(--pad-size) + 86px); transform: translateX(-50%) scale(calc(var(--ui-scale) * 0.78)); }
   body.touch #itemname { bottom: calc(var(--pad-size) + 120px); }

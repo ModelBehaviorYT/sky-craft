@@ -1,4 +1,4 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -29,7 +29,7 @@
     <div class="ground-strip"></div>
   </div>
   <div class="menu-inner">
-    <div class="engine-crest">✦ POWERED BY <b>SURGE ENGINE</b> 3.0 ✦</div>
+    <div class="engine-crest">✦ POWERED BY <b>SURGE ENGINE</b> 4.0 ✦</div>
     <h1 class="title"><span>SKY</span><span>CRAFT</span></h1>
     <div class="subtitle">A Mystical Medieval Sandbox</div>
     <button class="daily-pill" id="btnMenuDaily">✨ Daily Realm Update · <span id="menuDailyName">Today's Theme</span></button>
@@ -106,7 +106,7 @@
 <div id="loading" class="screen hidden">
   <div class="panel">
     <h2>Awakening the Realm…</h2>
-    <div class="surge-load">SURGE Engine 3.0 · 5,400+ Blocks · 32×32 Mystical Worldgen</div>
+    <div class="surge-load">SURGE Engine 4.0 · 5,600+ Blocks · Living Fantasy Worldgen</div>
     <div class="bar"><div id="loadBar"></div></div>
     <div id="loadTip" class="tip"></div>
   </div>
@@ -118,6 +118,7 @@
   <div id="vignette"></div>
   <div id="water-overlay"></div>
   <div id="info"></div>
+  <div id="questBox" class="hidden"></div>
   <div id="compass">
     <div id="compassTrack"></div>
     <div id="compassNear"></div>
@@ -146,11 +147,13 @@
     <button id="jumpBtn" class="tbtn">JUMP</button>
     <button id="breakBtn" class="tbtn">⛏</button>
     <button id="placeBtn" class="tbtn">✋</button>
+    <button id="interactBtn" class="tbtn small">🤝</button>
     <button id="flyBtn" class="tbtn small hidden">FLY</button>
     <button id="flyDownBtn" class="tbtn small hidden">▼</button>
     <button id="invBtn" class="tbtn small">🎒</button>
     <button id="pauseBtn" class="tbtn small">❚❚</button>
     <button id="viewBtn" class="tbtn small">👁</button>
+    <button id="hudMapBtn" class="tbtn small">🗺</button>
     <button id="hudDailyBtn" class="tbtn small">✨</button>
   </div>
 </div>
@@ -208,17 +211,35 @@
   </div>
 </div>
 
+<!-- ===== REALM WORLD MAP (M) ===== -->
+<div id="mapModal" class="screen hidden">
+  <div class="panel wide mystic-panel">
+    <h2>🗺 Realm World Map <small id="mapCoords"></small></h2>
+    <div class="map-wrap">
+      <canvas id="mapCanvas" width="360" height="360"></canvas>
+      <div class="map-side">
+        <h3>Nearby Landmarks</h3>
+        <div id="mapLegend" class="map-list"></div>
+      </div>
+    </div>
+    <div class="row-btns">
+      <button class="mbtn small" id="btnMapClose">Close Map</button>
+    </div>
+  </div>
+</div>
+
 <!-- ===== PAUSE / DEATH ===== -->
 <div id="pause" class="screen hidden">
   <div class="panel">
     <h2>Paused</h2>
-    <div class="surge-load">SURGE Engine v3.0 · Arcane Legends</div>
+    <div class="surge-load">SURGE Engine v4.0 · Living Realms</div>
     <div class="pause-btns">
       <button class="mbtn" id="btnResume">Resume</button>
       <button class="mbtn mystic" id="btnSwitchMode">Switch to Creative</button>
       <button class="mbtn mystic hidden" id="btnCycleSky">🌌 Cycle Sky: Twilight</button>
       <button class="mbtn mystic hidden" id="btnCycleWeather">🌦 Weather: Clear</button>
       <button class="mbtn mystic hidden" id="btnWarpLandmark">🧭 Warp to Landmark</button>
+      <button class="mbtn" id="btnOpenMap">🗺 Realm Map (M)</button>
       <button class="mbtn" id="btnCycleSkin">🛡 Hero Model: Adventurer</button>
       <button class="mbtn" id="btnPauseDaily">✨ Daily Realm Update</button>
       <button class="mbtn" id="btnPauseSettings">Settings</button>
