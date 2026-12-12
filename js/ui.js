@@ -78,9 +78,10 @@ export class UI {
       };
     }
     const t = d.shape === 'cross' ? d.faces[0] : d.faces[1], cols = this.game.atlas.cols, rows = this.game.atlas.rows;
+    const tintCss = d.tint ? `;background-color:${d.tint};background-blend-mode:multiply` : '';
     return {
       cls: 'ico' + (d.shape === 'cross' ? '' : ' block'),
-      css: `background-image:url(${this.atlasURL});background-size:${cols * size}px ${rows * size}px;background-position:-${(t % cols) * size}px -${Math.floor(t / cols) * size}px;width:${size}px;height:${size}px;inset:auto;left:50%;top:50%;margin:-${size / 2}px 0 0 -${size / 2}px`,
+      css: `background-image:url(${this.atlasURL});background-size:${cols * size}px ${rows * size}px;background-position:-${(t % cols) * size}px -${Math.floor(t / cols) * size}px;width:${size}px;height:${size}px;inset:auto;left:50%;top:50%;margin:-${size / 2}px 0 0 -${size / 2}px${tintCss}`,
     };
   }
 
@@ -136,6 +137,8 @@ export class UI {
     if (sw) sw.textContent = creative ? '⚔️ Switch to Survival' : '✨ Switch to Creative';
     const sky = $('btnCycleSky');
     if (sky) sky.classList.toggle('hidden', !creative);
+    const wth = $('btnCycleWeather');
+    if (wth) wth.classList.toggle('hidden', !creative);
     const fb = $('flyBtn'), fdb = $('flyDownBtn');
     if (fb) { fb.classList.toggle('hidden', !creative); fb.classList.toggle('on', p.flying); }
     if (fdb) fdb.classList.toggle('hidden', !(creative && p.flying));
@@ -181,6 +184,48 @@ export class UI {
   tick(dt) {
     if (this.toastT > 0) { this.toastT -= dt; if (this.toastT <= 0) $('toast').style.opacity = 0; }
     if (this.nameT > 0) { this.nameT -= dt; if (this.nameT <= 0) $('itemname').style.opacity = 0; }
+  }
+
+  updateCompass(player, pois, bossActive) {
+    const wrap = $('compass'), track = $('compassTrack'), nearEl = $('compassNear');
+    if (!wrap || !track || !player) return;
+    wrap.classList.toggle('hidden', !!bossActive);
+    if (bossActive) return;
+
+    // Player look direction angle: -sin(yaw), -cos(yaw)
+    const lookAngle = Math.atan2(-Math.sin(player.yaw), -Math.cos(player.yaw));
+    const norm = a => { while (a > Math.PI) a -= Math.PI * 2; while (a < -Math.PI) a += Math.PI * 2; return a; };
+    const fov = Math.PI * 0.72;
+    let html = '';
+    const cardinals = [
+      ['N', Math.PI],
+      ['E', Math.PI / 2],
+      ['S', 0],
+      ['W', -Math.PI / 2],
+    ];
+    for (const [lbl, ang] of cardinals) {
+      const d = norm(ang - lookAngle);
+      if (Math.abs(d) > fov) continue;
+      const pct = 50 + (d / fov) * 48;
+      html += `<span class="cmark card" style="left:${pct.toFixed(1)}%">${lbl}</span>`;
+    }
+    let nearest = null;
+    if (pois) {
+      for (const poi of pois) {
+        const dx = poi.x - player.pos.x, dz = poi.z - player.pos.z;
+        const dist = Math.hypot(dx, dz);
+        if (!nearest || dist < nearest.dist) nearest = { ...poi, dist };
+        const ang = Math.atan2(dx, dz);
+        const d = norm(ang - lookAngle);
+        if (Math.abs(d) > fov) continue;
+        const pct = 50 + (d / fov) * 48;
+        html += `<span class="cmark poi" style="left:${pct.toFixed(1)}%">${poi.icon}</span>`;
+      }
+    }
+    track.innerHTML = html;
+    if (nearEl) {
+      nearEl.textContent = nearest ? `${nearest.icon} ${nearest.label} · ${Math.round(nearest.dist)}m` : '';
+    }
   }
 
   // ---------- Inventory & Creative Catalog ----------
@@ -230,7 +275,7 @@ export class UI {
     }
   }
 
-  renderCreativeCatalog() {
+  renderCreativeCatalog(showAll = false) {
     const grid = $('creativeGrid'); grid.innerHTML = '';
     const allEntries = [
       ...BLOCKS.filter(b => b.id !== 0 && b.cat !== 'hidden'),
@@ -243,7 +288,9 @@ export class UI {
     });
     const cnt = $('creativeCount');
     if (cnt) cnt.textContent = `(${filtered.length} items)`;
-    for (const d of filtered) {
+    const cap = (!showAll && !this.creativeQuery && this.creativeCat === 'all' && filtered.length > 320) ? 320 : filtered.length;
+    for (let idx = 0; idx < cap; idx++) {
+      const d = filtered[idx];
       const el = document.createElement('div');
       el.className = 'slot';
       this.fillSlot(el, { id: d.id, n: 1, dur: d.dur || 0 }, 32);
@@ -267,6 +314,14 @@ export class UI {
       el.oncontextmenu = e => e.preventDefault();
       el.ontouchstart = (e) => { e.preventDefault(); sendToHotbar(); };
       grid.appendChild(el);
+    }
+    if (cap < filtered.length) {
+      const more = document.createElement('button');
+      more.className = 'mbtn small';
+      more.style.gridColumn = '1 / -1';
+      more.textContent = `Show All ${filtered.length} Items (or pick a tab / search)`;
+      more.onclick = () => this.renderCreativeCatalog(true);
+      grid.appendChild(more);
     }
   }
 
@@ -426,6 +481,7 @@ export function setupInput(game) {
     if (k === 'Escape') {
       if (!$('inventory').classList.contains('hidden')) { game.ui.closeInventory(); return; }
       if (!$('dailyModal').classList.contains('hidden')) { game.closeDailyModal(); return; }
+      if ($('tradeModal') && !$('tradeModal').classList.contains('hidden')) { game.closeVillagerTrade(); return; }
       if (!$('settings').classList.contains('hidden')) { $('btnSettingsBack').click(); return; }
       if (!$('pause').classList.contains('hidden')) { game.setPaused(false, 'menu'); return; }
       if (!game.paused && !(pl && pl.dead)) {
@@ -435,7 +491,7 @@ export function setupInput(game) {
       return;
     }
     if (k === 'KeyP') {
-      if (!$('inventory').classList.contains('hidden') || !$('dailyModal').classList.contains('hidden') || !$('settings').classList.contains('hidden')) return;
+      if (!$('inventory').classList.contains('hidden') || !$('dailyModal').classList.contains('hidden') || ($('tradeModal') && !$('tradeModal').classList.contains('hidden')) || !$('settings').classList.contains('hidden')) return;
       if (!$('pause').classList.contains('hidden')) { game.setPaused(false, 'menu'); return; }
       if (!game.paused && !(pl && pl.dead)) {
         try { document.exitPointerLock && document.exitPointerLock(); } catch (err) { }
@@ -504,7 +560,9 @@ export function setupInput(game) {
     p().pitch = Math.max(-1.55, Math.min(1.55, p().pitch));
   });
   document.addEventListener('pointerlockchange', () => {
-    if (document.pointerLockElement !== canvas && game.playing && !game.paused && !touchMode() && !(game.player && game.player.dead) && $('inventory').classList.contains('hidden') && $('dailyModal').classList.contains('hidden')) {
+    const pl = game.player;
+    const isModalOpen = !$('inventory').classList.contains('hidden') || !$('dailyModal').classList.contains('hidden') || ($('tradeModal') && !$('tradeModal').classList.contains('hidden'));
+    if (document.pointerLockElement !== canvas && game.playing && !game.paused && !touchMode() && !(pl && pl.dead) && !isModalOpen) {
       game.setPaused(true, 'menu');
     }
   });

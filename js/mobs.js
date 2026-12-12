@@ -621,6 +621,100 @@ export class MobManager {
     }
   }
 
+  tryTameOrFeed(m, itemInfo, player) {
+    if (!m || m.dead || !itemInfo) return false;
+    const id = m.sp.id;
+    const isWolf = id === 'wolf' || id === 'white_wolf' || id === 'fire_wolf';
+    const isCat = id === 'cat';
+    const isMeatOrBone = itemInfo.kind === 'meat' || itemInfo.name === 'bone';
+    const isCrop = itemInfo.name === 'wheat_item' || itemInfo.name === 'apple' || itemInfo.name === 'bread';
+    if (isWolf && isMeatOrBone) {
+      m.hp = m.sp.hp; m.provoked = false;
+      if (!m.tamed) {
+        m.tamed = true;
+        const collar = new THREE.Mesh(G(0.42, 0.1, 0.42), new THREE.MeshStandardMaterial({
+          color: id === 'fire_wolf' ? '#ff7828' : '#3ce8ff',
+          emissive: new THREE.Color(id === 'fire_wolf' ? '#ff4410' : '#18a8d8'),
+          emissiveIntensity: 0.45,
+        }));
+        collar.position.set(0, 0.72, 0.42);
+        if (m.parts.__body) m.parts.__body.add(collar);
+        sfx('tame');
+        this.game.burst(m.pos.x, m.pos.y + 0.9, m.pos.z, 0x72f8ff, 14);
+        this.game.toast(`${m.sp.label} Tamed!`, 'Your loyal companion will follow and defend you');
+      } else {
+        sfx('eat');
+        this.game.burst(m.pos.x, m.pos.y + 0.9, m.pos.z, 0x64ff98, 8);
+        this.game.chat(`${m.sp.label} happily eats and recovers full health!`);
+      }
+      return true;
+    }
+    if (isCat && (itemInfo.name === 'cooked_fish' || itemInfo.kind === 'meat')) {
+      m.hp = m.sp.hp;
+      if (!m.tamed) {
+        m.tamed = true;
+        const collar = new THREE.Mesh(G(0.28, 0.08, 0.28), new THREE.MeshStandardMaterial({ color: '#f2c848', metalness: 0.5 }));
+        collar.position.set(0, 0.48, 0.28);
+        if (m.parts.__body) m.parts.__body.add(collar);
+        sfx('tame');
+        this.game.burst(m.pos.x, m.pos.y + 0.6, m.pos.z, 0xffe484, 12);
+        this.game.toast('Cat Tamed!', 'Your mystical feline companion follows you');
+      } else {
+        sfx('eat');
+        this.game.burst(m.pos.x, m.pos.y + 0.6, m.pos.z, 0xffe484, 6);
+      }
+      return true;
+    }
+    if ((m.sp.kind === 'passive' || id === 'goat' || id === 'llama') && isCrop) {
+      m.hp = Math.min(m.sp.hp, m.hp + 6);
+      m.fleeT = 0;
+      sfx('eat');
+      this.game.burst(m.pos.x, m.pos.y + 0.9, m.pos.z, 0x7eff88, 8);
+      this.game.chat(`You feed the ${m.sp.label}.`);
+      return true;
+    }
+    return false;
+  }
+
+  spawnPlayerSpell(kind, player, dmg = 10) {
+    const o = player.eye(), d = player.lookDir();
+    const start = new THREE.Vector3(o.x + d.x * 0.7, o.y + d.y * 0.7 - 0.1, o.z + d.z * 0.7);
+    const dir = new THREE.Vector3(d.x, d.y, d.z).normalize();
+    const cfg = {
+      starlight: { speed: 28, color: 0x6ef6ff, light: [0.38, 0.95, 1.0], rad: 9, size: 0.26, grav: 0, sfx: 'spell' },
+      frost: { speed: 25, color: 0xa4dcff, light: [0.55, 0.85, 1.0], rad: 8, size: 0.28, grav: 0.8, sfx: 'iceSpell' },
+      fireball: { speed: 22, color: 0xff7a24, light: [1.0, 0.48, 0.12], rad: 12, size: 0.34, grav: 1.4, sfx: 'fireSpell' },
+      arrow: { speed: 32, color: 0xd8c89c, light: null, rad: 0, size: 0.08, grav: 10, sfx: 'bow' },
+    }[kind] || { speed: 26, color: 0x6ef6ff, light: [0.4, 0.9, 1.0], rad: 8, size: 0.24, grav: 0, sfx: 'spell' };
+
+    let mesh;
+    if (kind === 'arrow') {
+      mesh = new THREE.Mesh(G(0.06, 0.06, 0.72), new THREE.MeshStandardMaterial({ color: '#9c7848', roughness: 0.8 }));
+    } else {
+      mesh = new THREE.Mesh(
+        new THREE.OctahedronGeometry(cfg.size, 0),
+        new THREE.MeshBasicMaterial({ color: cfg.color })
+      );
+    }
+    mesh.position.copy(start);
+    mesh.lookAt(start.clone().add(dir));
+    this.scene.add(mesh);
+    sfx(cfg.sfx);
+    this.game.burst(start.x, start.y, start.z, cfg.color, kind === 'arrow' ? 3 : 7);
+    this.projectiles.push({
+      mesh,
+      vel: dir.multiplyScalar(cfg.speed),
+      dmg,
+      kind,
+      fromPlayer: true,
+      grav: cfg.grav,
+      color: cfg.color,
+      light: cfg.light,
+      rad: cfg.rad,
+      life: 3.5,
+    });
+  }
+
   update(dt, player, daylight, t) {
     const w = this.world, diff = { Peaceful: 0, Easy: 0.5, Normal: 1, Hard: 1.5 }[this.settings.difficulty];
     const creative = player.mode === 'creative';
@@ -632,22 +726,56 @@ export class MobManager {
       const sp = m.sp;
       const dx = player.pos.x - m.pos.x, dz = player.pos.z - m.pos.z, dy = player.pos.y - m.pos.y;
       const dist = Math.hypot(dx, dz);
-      if (dist > (sp.boss ? 160 : 96) && !m.villageName) { this.remove(m); continue; }
-      if (!w.getChunk(Math.floor(m.pos.x / 16), Math.floor(m.pos.z / 16))) { if (dist > 40) this.remove(m); continue; }
+      if (dist > (sp.boss ? 160 : 96) && !m.villageName && !m.tamed) { this.remove(m); continue; }
+      if (!w.getChunk(Math.floor(m.pos.x / 16), Math.floor(m.pos.z / 16))) { if (dist > 40 && !m.tamed) this.remove(m); continue; }
       if (m.dead) { m.dead += dt; m.group.rotation.z = Math.min(Math.PI / 2, m.dead * 4); m.group.position.y = m.pos.y + Math.min(0.3, m.dead); if (m.dead > 1.0) this.remove(m); continue; }
       if (sp.boss && dist < 72 && m.angry !== false) { if (dist < bossD) { bossD = dist; boss = m; } }
       m.timer -= dt; m.attackCd -= dt; m.hurtT -= dt;
+      if (m.chillT > 0) { m.chillT -= dt; if (this.settings.particles && Math.random() < dt * 4) this.game.burst(m.pos.x, m.pos.y + m.h * 0.6, m.pos.z, 0x9ae2ff, 1); }
 
       if (sp.burns && daylight > 0.6 && !sp.boss && Math.random() < dt * 0.5) {
         const top = w.columnTop(Math.floor(m.pos.x), Math.floor(m.pos.z));
         if (top <= m.pos.y) this.damage(m, 2, null);
       }
 
-      const hostileNow = !creative && (sp.kind === 'hostile' || (sp.kind === 'neutral' && m.provoked));
-      let moveX = 0, moveZ = 0, speed = sp.speed;
+      const hostileNow = !creative && !m.tamed && (sp.kind === 'hostile' || (sp.kind === 'neutral' && m.provoked));
+      let moveX = 0, moveZ = 0, speed = sp.speed * (m.chillT > 0 ? 0.52 : 1);
       const sees = dist < (sp.boss ? 48 : 18) && Math.abs(dy) < 12 && !player.dead;
 
-      if (hostileNow && sees) {
+      // Tamed Companion AI (follows player & defends against nearby hostiles!)
+      if (m.tamed) {
+        let foe = null, fd = 12;
+        if (sp.id.includes('wolf')) {
+          for (const o of this.mobs) {
+            if (!o.dead && !o.tamed && o.sp.kind === 'hostile') {
+              const d2 = Math.hypot(o.pos.x - m.pos.x, o.pos.z - m.pos.z);
+              if (d2 < fd) { fd = d2; foe = o; }
+            }
+          }
+        }
+        if (foe) {
+          const ex = foe.pos.x - m.pos.x, ez = foe.pos.z - m.pos.z;
+          m.targetYaw = Math.atan2(ex, ez);
+          moveX = ex / (fd || 1); moveZ = ez / (fd || 1); speed *= 1.15;
+          if (fd < 1.9 && m.attackCd <= 0) {
+            m.attackCd = 0.85; m.anim = 0.35;
+            this.damage(foe, sp.dmg || 5, player);
+            sfx('growl', { pitch: 180 });
+          }
+        } else if (dist > 28) {
+          m.pos.x = player.pos.x + (Math.random() - 0.5) * 3;
+          m.pos.z = player.pos.z + (Math.random() - 0.5) * 3;
+          m.pos.y = player.pos.y + 0.5;
+          m.vel.x = m.vel.y = m.vel.z = 0;
+        } else if (dist > 3.6) {
+          m.targetYaw = Math.atan2(dx, dz);
+          moveX = dx / (dist || 1); moveZ = dz / (dist || 1);
+          if (dist > 9) speed *= 1.35;
+        } else {
+          m.state = 'idle';
+          m.targetYaw = Math.atan2(dx, dz);
+        }
+      } else if (hostileNow && sees) {
         m.state = 'chase';
         m.targetYaw = Math.atan2(dx, dz);
         const reach = sp.boss ? 3.5 : (sp.w + 1.0);
@@ -660,13 +788,19 @@ export class MobManager {
             const kind = sp.breath || sp.ranged || 'spit';
             const n = sp.breath ? 5 : 1;
             for (let i = 0; i < n; i++) setTimeout(() => !m.dead && this.shoot(m, player, kind, sp.dmg * diff * (sp.breath ? 0.3 : 1)), i * 120);
-            if (sp.breath) sfx('roar'); else sfx('click');
+            if (sp.breath) { sfx('roar'); this.game.engine && this.game.engine.shake(0.28); }
+            else sfx('click');
           }
         } else {
           if (dist > reach * 0.8) { moveX = dx / (dist || 1); moveZ = dz / (dist || 1); }
           if (sp.charge) speed *= 1.6;
           if (dist < reach && Math.abs(dy) < 2.2 && m.attackCd <= 0) {
             m.attackCd = sp.boss ? 1.6 : 1.0; m.anim = 0.35;
+            if (sp.id === 'earth_golem') {
+              sfx('slam');
+              this.game.engine && this.game.engine.shake(0.55);
+              this.game.burst(m.pos.x, m.pos.y + 0.5, m.pos.z, 0x7aff3a, 18);
+            }
             player.damage(sp.dmg * diff, sp.label, { x: dx / (dist || 1), z: dz / (dist || 1) });
           }
         }
@@ -831,19 +965,65 @@ export class MobManager {
     else { const c = kind === 'ice' ? '#9ad8ff' : '#ff7a20'; mesh = new THREE.Mesh(G(0.45, 0.45, 0.45), new THREE.MeshBasicMaterial({ color: c })); }
     mesh.position.copy(start); mesh.lookAt(start.clone().add(dir));
     this.scene.add(mesh);
-    this.projectiles.push({ mesh, vel: dir.multiplyScalar(speed), dmg, kind, life: 4 });
+    this.projectiles.push({
+      mesh,
+      vel: dir.multiplyScalar(speed),
+      dmg,
+      kind,
+      life: 4,
+      light: kind === 'fire' ? [1.0, 0.45, 0.12] : kind === 'ice' ? [0.55, 0.88, 1.0] : null,
+      rad: kind === 'fire' ? 11 : kind === 'ice' ? 9 : 0,
+    });
   }
 
   updateProjectiles(dt, player) {
     for (const p of [...this.projectiles]) {
       p.life -= dt;
-      if (p.kind === 'arrow') p.vel.y -= 9 * dt;
+      if (p.kind === 'arrow') p.vel.y -= (p.grav || 9) * dt;
+      else if (p.grav) p.vel.y -= p.grav * dt;
       p.mesh.position.addScaledVector(p.vel, dt);
-      if (p.kind !== 'arrow') { p.mesh.rotation.x += dt * 8; p.mesh.rotation.y += dt * 6; }
+      if (p.kind === 'arrow') p.mesh.lookAt(p.mesh.position.clone().add(p.vel));
+      else { p.mesh.rotation.x += dt * 8; p.mesh.rotation.y += dt * 6; }
       const q = p.mesh.position;
-      const hitPlayer = player.mode !== 'creative' && Math.abs(q.x - player.pos.x) < 0.5 && Math.abs(q.z - player.pos.z) < 0.5 && q.y > player.pos.y && q.y < player.pos.y + 1.9;
+
+      // Shimmering spell trail in flight
+      if (this.settings.particles && p.fromPlayer && p.kind !== 'arrow' && Math.random() < dt * 24) {
+        this.game.burst(q.x, q.y, q.z, p.color || 0x72f8ff, 1);
+      }
+
       const bid = this.world.getBlock(Math.floor(q.x), Math.floor(q.y), Math.floor(q.z));
       const hitBlock = bid !== 0 && bid !== UNLOADED && bid !== this.game.WATER && this.game.isSolid(bid);
+
+      if (p.fromPlayer) {
+        let hitMob = null;
+        for (const m of this.mobs) {
+          if (m.dead || m.tamed) continue;
+          if (Math.abs(q.x - m.pos.x) < m.w + 0.45 && Math.abs(q.z - m.pos.z) < m.w + 0.45 && q.y >= m.pos.y - 0.1 && q.y <= m.pos.y + m.h + 0.35) {
+            hitMob = m; break;
+          }
+        }
+        if (hitMob) {
+          this.damage(hitMob, p.dmg, player);
+          if (p.kind === 'frost') hitMob.chillT = 5;
+          if (p.kind === 'fireball') {
+            sfx('fire');
+            this.game.engine && this.game.engine.shake(0.2);
+            for (const o of this.mobs) {
+              if (o !== hitMob && !o.dead && !o.tamed && Math.hypot(o.pos.x - q.x, o.pos.z - q.z) < 4.5) {
+                this.damage(o, p.dmg * 0.55, player);
+              }
+            }
+          }
+        }
+        if (hitMob || hitBlock || p.life <= 0) {
+          this.scene.remove(p.mesh);
+          this.projectiles.splice(this.projectiles.indexOf(p), 1);
+          if (p.kind !== 'arrow') this.game.burst(q.x, q.y, q.z, p.color || 0x72f8ff, p.kind === 'fireball' ? 16 : 10);
+        }
+        continue;
+      }
+
+      const hitPlayer = player.mode !== 'creative' && Math.abs(q.x - player.pos.x) < 0.5 && Math.abs(q.z - player.pos.z) < 0.5 && q.y > player.pos.y && q.y < player.pos.y + 1.9;
       if (hitPlayer) {
         player.damage(p.dmg, p.kind === 'fire' ? 'Dragon fire' : p.kind === 'ice' ? 'Frost breath' : p.kind === 'spit' ? 'Llama spit' : 'Arrow', { x: p.vel.x / 20, z: p.vel.z / 20 });
         if (p.kind === 'fire') player.burn = 3;

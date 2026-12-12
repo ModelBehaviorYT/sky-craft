@@ -12,7 +12,7 @@ R('torch', 4, [['stick', 1], ['coal', 1]]);
 R('campfire', 1, [['stick', 3], ['*log', 1]]);
 
 // Tools & Weapons
-const TOOLS = [['wood', '*planks'], ['stone', 'cobble'], ['iron', 'iron_ingot'], ['gold', 'gold_ingot'], ['adamant', 'adamant']];
+const TOOLS = [['wood', '*planks'], ['stone', 'cobble'], ['iron', 'iron_ingot'], ['gold', 'gold_ingot'], ['mithril', 'mithril_ingot'], ['adamant', 'adamant']];
 for (const [t, mat] of TOOLS) {
   R(t + '_pickaxe', 1, [[mat, 3], ['stick', 2]], 'bench');
   R(t + '_axe', 1, [[mat, 3], ['stick', 2]], 'bench');
@@ -20,19 +20,34 @@ for (const [t, mat] of TOOLS) {
   R(t + '_sword', 1, [[mat, 2], ['stick', 1]], 'bench');
 }
 
-// Mystical Blades & Arcane Blocks
+// Mystical Blades, Magic Staffs, Bow, Relics & Arcane Blocks
 R('arcane_sword', 1, [['adamant', 2], ['amethyst_crystal', 2], ['stick', 1]], 'bench');
 R('frost_blade', 1, [['iron_ingot', 2], ['frost_scale', 2], ['ice_crystal', 2]], 'bench');
 R('ember_blade', 1, [['gold_ingot', 2], ['fire_scale', 2], ['ruby', 2]], 'bench');
+R('arcane_staff', 1, [['starlight_crystal', 2], ['mithril_ingot', 1], ['stick', 2]], 'bench');
+R('frost_staff', 1, [['frost_crystal', 2], ['ice_crystal', 2], ['stick', 2]], 'bench');
+R('ember_staff', 1, [['ember_crystal', 2], ['gold_ingot', 2], ['stick', 2]], 'bench');
+R('longbow', 1, [['stick', 3], ['string', 3]], 'bench');
+R('arrow', 6, [['stick', 2], ['iron_ingot', 1], ['feather', 1]], 'bench');
+R('recall_stone', 1, [['starlight_crystal', 1], ['rune_stone', 2], ['gold_ingot', 1]], 'bench');
+R('golden_apple', 1, [['apple', 1], ['gold_ingot', 4]], 'bench');
 R('rune_stone', 4, [['stone_bricks', 4], ['sapphire', 1]], 'bench');
 R('rune_pillar', 4, [['marble_pillar', 2], ['amethyst_crystal', 1]], 'bench');
 R('arcane_lantern', 2, [['lantern', 2], ['starlight_crystal', 1]], 'bench');
 R('spell_altar', 1, [['obsidian', 4], ['book', 2], ['amethyst_crystal', 2]], 'bench');
+R('open_grimoire', 1, [['bookshelf', 1], ['book', 2], ['starlight_crystal', 1]], 'bench');
+R('waystone', 1, [['rune_stone', 4], ['starlight_crystal', 2]], 'bench');
 R('cauldron', 1, [['iron_ingot', 6], ['emerald', 1]], 'bench');
 R('brazier', 1, [['stone_bricks', 4], ['coal', 2]], 'bench');
 R('arcane_glass', 4, [['glass', 4], ['amethyst_crystal', 1]], 'bench');
 R('obsidian_bricks', 4, [['obsidian', 4]], 'bench');
 R('gilded_obsidian', 4, [['obsidian_bricks', 4], ['gold_ingot', 1]], 'bench');
+R('oak_door', 1, [['*planks', 6]], 'bench');
+R('iron_door', 1, [['iron_ingot', 6]], 'bench');
+R('arcane_door', 1, [['rune_stone', 4], ['starlight_crystal', 2]], 'bench');
+R('oak_bed', 1, [['*planks', 3], ['wool_white', 3]], 'bench');
+R('royal_bed', 1, [['timber_planks', 3], ['wool_red', 3], ['gold_ingot', 1]], 'bench');
+R('royal_throne', 1, [['timber_planks', 4], ['wool_red', 2], ['gold_ingot', 2]], 'bench');
 
 // Furniture & Building
 R('chest', 1, [['*planks', 8]], 'bench');

@@ -20,6 +20,9 @@ export class Player {
     this.fallStart = null; this.regenT = 0; this.starveT = 0; this.hurtCd = 0; this.burn = 0; this.slowT = 0;
     this.dead = false; this.breaking = null; this.breakProg = 0; this.swing = 0; this.bob = 0; this.stepAcc = 0;
     this.creativeBreakCd = 0;
+    this.spellCd = 0;
+    this.blessingT = 0;
+    this.sitting = null;
     this.thirdPerson = false;
     this.input = { f: 0, b: 0, l: 0, r: 0, jump: false, sneak: false, sprint: false, attack: false, use: false, flyUp: false, flyDown: false };
   }
@@ -116,14 +119,24 @@ export class Player {
   }
 
   eat(d) {
-    if (this.mode === 'creative') return false;
-    if (this.food >= 20) return false;
+    if (this.mode === 'creative' && !d.heal) return false;
+    if (this.food >= 20 && (!d.heal || this.hp >= 20)) return false;
     this.food = Math.min(20, this.food + d.food * 2);
     this.sat = Math.min(this.food, this.sat + d.food * 1.2);
-    sfx('eat');
+    if (d.heal) {
+      this.hp = Math.min(20, this.hp + d.heal);
+      this.blessingT = Math.max(this.blessingT, 45);
+      sfx('blessing');
+      this.game.burst(this.pos.x, this.pos.y + 1.2, this.pos.z, 0xffe064, 14);
+    } else {
+      sfx('eat');
+    }
     if (d.poison && Math.random() < 0.6) { this.food = Math.max(0, this.food - 2); this.game.chat('That tasted rotten…'); }
-    const h = this.held(); h.n--; if (h.n <= 0) this.inv[this.sel] = null;
-    this.game.ui.refreshHotbar(); this.game.ui.refreshStats();
+    if (this.mode !== 'creative') {
+      const h = this.held(); h.n--; if (h.n <= 0) this.inv[this.sel] = null;
+      this.game.ui.refreshHotbar();
+    }
+    this.game.ui.refreshStats();
     return true;
   }
 
@@ -140,10 +153,23 @@ export class Player {
     if (this.dead) return;
     const s = this.game.settings, inp = this.input;
     const creative = this.mode === 'creative';
-    this.hurtCd -= dt; this.slowT -= dt; this.creativeBreakCd -= dt;
+    this.hurtCd -= dt; this.slowT -= dt; this.creativeBreakCd -= dt; this.spellCd -= dt;
+    if (this.blessingT > 0) this.blessingT = Math.max(0, this.blessingT - dt);
+
+    const fwd = inp.f - inp.b, side = inp.r - inp.l;
+    if (this.sitting) {
+      if (fwd !== 0 || side !== 0 || inp.jump || inp.sneak) {
+        this.sitting = null;
+      } else {
+        this.pos.x = this.sitting.x; this.pos.y = this.sitting.y; this.pos.z = this.sitting.z;
+        this.vel.x = this.vel.y = this.vel.z = 0;
+        this.onGround = true;
+        this.updateCamera(cam, dt);
+        return;
+      }
+    }
 
     this.sneaking = inp.sneak && !this.flying;
-    const fwd = inp.f - inp.b, side = inp.r - inp.l;
     if (fwd <= 0 || this.sneaking || (!creative && this.food <= 6)) this.sprinting = false;
     else if (inp.sprint) this.sprinting = true;
 
@@ -168,6 +194,7 @@ export class Player {
       this.fallStart = null;
     } else {
       let speed = this.sneaking ? 1.3 : this.sprinting ? 5.8 : 4.35;
+      if (this.blessingT > 0) speed *= 1.24;
       if (inWater) speed *= 0.55;
       if (this.slowT > 0 && !creative) speed *= 0.5;
       const accel = this.onGround ? 14 : (inWater ? 6 : 3);
@@ -182,7 +209,7 @@ export class Player {
       } else {
         this.vel.y -= 28 * dt; if (this.vel.y < -55) this.vel.y = -55;
         if (inp.jump && this.onGround) {
-          this.vel.y = 8.6;
+          this.vel.y = this.blessingT > 0 ? 10.2 : 8.6;
           this.exhaust += this.sprinting ? 0.2 : 0.05;
           if (this.sprinting) { this.vel.x += mx * 1.2; this.vel.z += mz * 1.2; }
         }
@@ -249,7 +276,7 @@ export class Player {
   }
 
   inLiquid(world, id) { return world.getBlock(Math.floor(this.pos.x), Math.floor(this.pos.y + 0.3), Math.floor(this.pos.z)) === id; }
-  eyeHeight() { return this.sneaking ? 1.32 : 1.62; }
+  eyeHeight() { return this.sitting ? 1.18 : (this.sneaking ? 1.32 : 1.62); }
 
   updateCamera(cam, dt) {
     const s = this.game.settings;
@@ -384,19 +411,99 @@ export class Player {
       return;
     }
 
-    // Friendly Villager interaction
+    // Starter Cave / Waystone Recall Stone
+    if (hi && hi.recall) {
+      if (this.game.spawnPoint) {
+        Object.assign(this.pos, this.game.spawnPoint);
+        this.vel = { x: 0, y: 0, z: 0 };
+        this.sitting = null;
+        sfx('portal');
+        this.game.burst(this.pos.x, this.pos.y + 1, this.pos.z, 0x64f4ff, 22);
+        this.game.toast('Arcane Recall', 'Returned to your bound sanctuary');
+        this.swing = 1;
+      }
+      return;
+    }
+
+    // Friendly Villager Trading & Lore
     if (t && t.mob && t.mob.sp.id === 'villager') {
-      this.game.mobs.interactVillager(t.mob, this);
+      this.game.openVillagerTrade ? this.game.openVillagerTrade(t.mob) : this.game.mobs.interactVillager(t.mob, this);
       this.swing = 1;
       return;
     }
 
-    if (t && t.block && !this.sneaking) {
-      const d = BLOCKS[t.block.id];
-      if (d && d.container) { this.game.openContainer(t.block); return; }
-      if (d && (d.station === 'bench' || d.station === 'furnace')) { this.game.ui.openInventory(); return; }
-      if (d && d.name === 'chair') { this.game.chat('You sit for a moment and rest beneath the lantern light.'); return; }
+    // Taming Wolves, Fire Wolves, White Wolves & Cats + Feeding passive animals
+    if (t && t.mob && hi && this.game.mobs.tryTameOrFeed && this.game.mobs.tryTameOrFeed(t.mob, hi, this)) {
+      this.swing = 1;
+      if (this.mode !== 'creative') {
+        h.n--; if (h.n <= 0) this.inv[this.sel] = null;
+        this.game.ui.refreshHotbar();
+      }
+      return;
     }
+
+    // Interactive 3D Furniture & Mystical Blocks
+    if (t && t.block && !this.sneaking) {
+      const b = t.block;
+      const d = BLOCKS[b.id];
+      if (d && d.doorPair && B[d.doorPair] !== undefined) {
+        world.setBlock(b.x, b.y, b.z, B[d.doorPair]);
+        sfx('door');
+        this.swing = 1;
+        return;
+      }
+      if (d && d.sit) {
+        this.sitting = { x: b.x + 0.5, y: b.y + 0.45, z: b.z + 0.5 };
+        this.flying = false;
+        sfx('sit');
+        this.game.chat(`Seated on ${d.label}. Move or jump to stand up.`);
+        return;
+      }
+      if (d && d.bed) {
+        this.game.spawnPoint = { x: b.x + 0.5, y: b.y + 1.1, z: b.z + 0.5 };
+        this.hp = 20; this.food = Math.max(this.food, 16);
+        this.game.ui.refreshStats();
+        const isNight = this.game.time > 0.48 || this.game.time < 0.01;
+        if (isNight) {
+          this.game.time = 0.02;
+          this.game.toast('Rested Until Dawn', 'Respawn point set at bed');
+        } else {
+          this.game.toast('Respawn Point Set', 'Rest here at night to sleep until dawn');
+        }
+        sfx('blessing');
+        this.game.burst(b.x + 0.5, b.y + 0.8, b.z + 0.5, 0xffe48a, 12);
+        return;
+      }
+      if (d && (d.name === 'spell_altar' || d.name === 'open_grimoire')) {
+        this.blessingT = 120;
+        this.hp = 20; this.food = 20; this.sat = 8;
+        this.game.ui.refreshStats();
+        sfx('blessing');
+        this.game.burst(b.x + 0.5, b.y + 1.2, b.z + 0.5, 0x8af8ff, 18);
+        this.game.toast('Starlight Blessing!', '2 minutes of swift speed, high jump & full vitality');
+        return;
+      }
+      if (d && d.waystone) {
+        this.game.spawnPoint = { x: b.x + 0.5, y: b.y + 1.1, z: b.z + 1.5 };
+        sfx('portal');
+        this.game.burst(b.x + 0.5, b.y + 1.1, b.z + 0.5, 0x72f8ff, 18);
+        this.game.toast('Waystone Attuned', 'Recall Stone & Respawn now bound here');
+        return;
+      }
+      if (d && d.container) { this.game.openContainer(b); return; }
+      if (d && (d.station === 'bench' || d.station === 'furnace')) { this.game.ui.openInventory(); return; }
+    }
+
+    // Magic Staffs, Enchanted Blades & Elven Longbow Spells
+    if (hi && hi.spell && this.spellCd <= 0 && this.game.castSpell) {
+      if (this.game.castSpell(hi.spell, this, hi)) {
+        this.spellCd = hi.spell === 'arrow' ? 0.35 : 0.42;
+        this.swing = 1;
+        if (hi.dur) this.useDurability();
+        return;
+      }
+    }
+
     if (hi && hi.food) { if (this.eat(hi)) this.swing = 1; return; }
     if (t && t.mob) { this.attackMob(t.mob); return; }
     if (!t || !t.block || !h || isItem(h.id)) return;

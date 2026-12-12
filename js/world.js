@@ -91,13 +91,17 @@ export class World {
       uMagicGlow: { value: new THREE.Color(0.55, 0.92, 1.0) },
       uLeafWave: { value: 1.0 },
       uWaterWave: { value: 1.0 },
+      uDynPos: { value: Array.from({ length: 8 }, () => new THREE.Vector4(0, -999, 0, 0)) },
+      uDynCol: { value: Array.from({ length: 8 }, () => new THREE.Vector3(0, 0, 0)) },
     };
 
     const vs = `
       attribute vec3 lt;
       attribute float wave;
+      attribute vec3 tint;
       varying vec2 vUv;
       varying vec3 vLt;
+      varying vec3 vTint;
       varying float vDist;
       varying float vWave;
       varying vec3 vWorldPos;
@@ -107,6 +111,7 @@ export class World {
       void main() {
         vUv = uv;
         vLt = lt;
+        vTint = tint;
         vWave = wave;
         vec3 p = position;
         vec4 wp0 = modelMatrix * vec4(p, 1.0);
@@ -137,19 +142,34 @@ export class World {
       uniform vec3 uTorch;
       uniform vec3 uMagicGlow;
       uniform float uTime;
+      uniform vec4 uDynPos[8];
+      uniform vec3 uDynCol[8];
       varying vec2 vUv;
       varying vec3 vLt;
+      varying vec3 vTint;
       varying float vDist;
       varying float vWave;
       varying vec3 vWorldPos;
       void main() {
         vec4 c = texture2D(uAtlas, vUv);
         ${transparent ? 'if (c.a < 0.02) discard;' : 'if (c.a < 0.5) discard;'}
+        c.rgb *= vTint;
 
         vec3 sky = vec3(vLt.x * uDay) * uSkyTint;
         float flicker = 0.94 + 0.06 * sin(uTime * 6.5 + vWorldPos.x * 0.4 + vWorldPos.z * 0.4);
         vec3 bl = uTorch * vLt.y * flicker;
-        vec3 l = max(sky, bl);
+        vec3 dyn = vec3(0.0);
+        for (int i = 0; i < 8; i++) {
+          float rad = uDynPos[i].w;
+          if (rad > 0.1) {
+            float d = length(vWorldPos - uDynPos[i].xyz);
+            if (d < rad) {
+              float att = 1.0 - (d / rad);
+              dyn += uDynCol[i] * (att * att * 1.18);
+            }
+          }
+        }
+        vec3 l = max(max(sky, bl), dyn) + dyn * 0.25;
         l = max(l, vec3(uMin));
         l = pow(l, vec3(1.0 / max(0.35, uBright))) * vLt.z;
 
@@ -362,8 +382,8 @@ export class World {
     const fancy = this.settings.fancyLeaves;
     const A = this.atlas, cols = A.cols, rows = A.rows;
     const tu = 1 / cols, tv = 1 / rows, eps = 0.0008;
-    const O = { pos: [], uv: [], lt: [], wave: [], idx: [] };
-    const T = { pos: [], uv: [], lt: [], wave: [], idx: [] };
+    const O = { pos: [], uv: [], lt: [], tint: [], wave: [], idx: [] };
+    const T = { pos: [], uv: [], lt: [], tint: [], wave: [], idx: [] };
     const tileUV = (t) => [(t % cols) * tu + eps, ((t / cols) | 0) * tv + eps, ((t % cols) + 1) * tu - eps, (((t / cols) | 0) + 1) * tv - eps];
     const at = (x, y, z) => (y < 0 ? B.bedrock : y >= H ? 0 : pad[x + P * (z + P * y)]);
     const L = (x, y, z) => { if (y >= H) return [1, 0]; if (y < 0) return [0, 0]; const i = x + P * (z + P * y); return [LCURVE[sky[i]], LCURVE[blk[i]]]; };
@@ -375,6 +395,7 @@ export class World {
       const d = BLOCKS[id], kind = KIND[id];
       const lx = x - M, lz = z - M;
       const isMagic = MAGIC[id];
+      const tr = d.tintRGB ? d.tintRGB[0] : 1, tg = d.tintRGB ? d.tintRGB[1] : 1, tb = d.tintRGB ? d.tintRGB[2] : 1;
 
       if (kind === 1 || kind === 4) {
         const out = TRANSP[id] ? T : O;
@@ -413,6 +434,7 @@ export class World {
             if (!o3 && !(o1 && o2)) { const l2 = L(nx + ax[0] + bx[0], ny + ax[1] + bx[1], nz + ax[2] + bx[2]); sl += l2[0]; bl += l2[1]; cnt++; }
             aos.push(ao);
             out.lt.push(sl / cnt, Math.max(bl / cnt, isMagic ? 0.85 : 0), F.shade * (kind === 4 ? 1 : AO_CURVE[ao]));
+            out.tint.push(tr, tg, tb);
             out.wave.push(waveTag);
           }
           if (aos[0] + aos[2] < aos[1] + aos[3]) out.idx.push(base + 1, base + 2, base + 3, base + 1, base + 3, base);
@@ -431,6 +453,7 @@ export class World {
             O.pos.push(lx + p[k][0], y + p[k][1], lz + p[k][2]);
             O.uv.push(uvq[k][0], uvq[k][1]);
             O.lt.push(sl, Math.max(bl, isMagic ? 0.9 : 0), 0.92);
+            O.tint.push(tr, tg, tb);
             O.wave.push(isMagic ? 2.0 : (p[k][1] > 0 ? plantWave : 0));
           }
           if (flip) O.idx.push(base, base + 2, base + 1, base, base + 3, base + 2);
@@ -467,6 +490,7 @@ export class World {
               uu = Math.min(1, Math.max(0, uu)); vv = Math.min(1, Math.max(0, vv));
               O.uv.push(u0 + (u1 - u0) * uu, v0 + (v1 - v0) * vv);
               O.lt.push(sl, emissive ? 1 : bl, emissive ? 1.0 : F.shade);
+              O.tint.push(tr, tg, tb);
               O.wave.push(isMagic ? 2.0 : 0);
             }
             O.idx.push(base, base + 1, base + 2, base, base + 2, base + 3);
@@ -482,6 +506,7 @@ export class World {
       g.setAttribute('position', new THREE.Float32BufferAttribute(D.pos, 3));
       g.setAttribute('uv', new THREE.Float32BufferAttribute(D.uv, 2));
       g.setAttribute('lt', new THREE.Float32BufferAttribute(D.lt, 3));
+      g.setAttribute('tint', new THREE.Float32BufferAttribute(D.tint, 3));
       g.setAttribute('wave', new THREE.Float32BufferAttribute(D.wave, 1));
       g.setIndex(D.pos.length / 3 > 65535 ? new THREE.Uint32BufferAttribute(D.idx, 1) : new THREE.Uint16BufferAttribute(D.idx, 1));
       g.computeBoundingSphere();

@@ -164,6 +164,19 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #0a0814; col
 #vignette { position: absolute; inset: 0; background: radial-gradient(ellipse at center, rgba(0,0,0,0) 55%, rgba(160,0,0,.6)); opacity: 0; transition: opacity .3s; }
 #water-overlay { position: absolute; inset: 0; background: rgba(24,72,146,.45); display: none; }
 #info { position: absolute; left: 8px; top: 8px; font-size: 13px; line-height: 1.38; text-shadow: 1px 1px 0 #000; white-space: pre; }
+#compass { position: absolute; top: 8px; left: 50%; transform: translateX(-50%); width: min(320px, 44vw); pointer-events: none; text-align: center; }
+#compassTrack { position: relative; height: 24px; overflow: hidden; background: rgba(14, 12, 28, .62); border: 1.5px solid rgba(112, 244, 240, .45); border-radius: 999px; box-shadow: 0 2px 10px rgba(0, 0, 0, .4); }
+#compassTrack::after { content: ''; position: absolute; left: 50%; top: 0; bottom: 0; width: 2px; background: rgba(246, 216, 126, .85); transform: translateX(-50%); }
+.cmark { position: absolute; top: 50%; transform: translate(-50%, -50%); font-family: 'Cinzel', serif; font-size: 11px; font-weight: 700; color: #dcd6f4; text-shadow: 0 1px 2px #000; white-space: nowrap; }
+.cmark.card { color: #f6d87e; font-size: 12px; }
+.cmark.poi { font-size: 13px; }
+#compassNear { font-family: 'Cinzel', serif; font-size: 11px; color: #d8f8ff; text-shadow: 0 1px 3px #000; margin-top: 2px; letter-spacing: .04em; }
+body.touch #compass { width: min(230px, 38vw); top: 6px; }
+.trade-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
+.trade-card { background: rgba(255, 255, 255, .07); border: 1px solid rgba(130, 230, 245, .32); border-radius: 8px; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; }
+.trade-card .trow { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 14px; }
+.trade-card .tcost { color: #ffd87a; font-size: 13px; }
+.trade-card .tout { color: #aef8ff; font-weight: 700; }
 #modeBadge { position: absolute; right: 10px; top: 10px; padding: 4px 12px; border-radius: 999px;
   background: rgba(34,20,66,.78); border: 1.5px solid rgba(112,244,240,.65); color: #aef8ff;
   font-family: 'Cinzel', serif; font-size: 12px; font-weight: 700; letter-spacing: .08em; text-shadow: 0 1px 2px #000; }
@@ -243,7 +256,9 @@ body.touch #chat { bottom: calc(var(--pad-size) + 42px); max-width: 48vw; font-s
 /* ---------- phone portrait ---------- */
 #rotateHint { position: absolute; top: 46px; left: 50%; transform: translateX(-50%); background: rgba(20,14,30,.78); border: 2px solid rgba(112,244,240,.55); border-radius: 6px; padding: 6px 12px; font-size: 13px; display: none; pointer-events: auto; white-space: nowrap; }
 @media (orientation: portrait) {
-  body.touch #rotateHint { display: block; }
+  body.touch #rotateHint { display: block; top: 112px; }
+  body.touch #compass { top: 64px; left: 8px; transform: none; width: calc(100vw - 132px); }
+  body.touch #modeBadge { top: 64px; right: 8px; }
   body.touch #hotbar { bottom: calc(var(--pad-size) + 40px); transform: translateX(-50%) scale(calc(var(--ui-scale) * 0.78)); }
   body.touch #stats { bottom: calc(var(--pad-size) + 86px); transform: translateX(-50%) scale(calc(var(--ui-scale) * 0.78)); }
   body.touch #itemname { bottom: calc(var(--pad-size) + 120px); }

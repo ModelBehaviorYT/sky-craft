@@ -29,7 +29,7 @@
     <div class="ground-strip"></div>
   </div>
   <div class="menu-inner">
-    <div class="engine-crest">✦ POWERED BY <b>SURGE ENGINE</b> 1.0 ✦</div>
+    <div class="engine-crest">✦ POWERED BY <b>SURGE ENGINE</b> 2.0 ✦</div>
     <h1 class="title"><span>SKY</span><span>CRAFT</span></h1>
     <div class="subtitle">A Mystical Medieval Sandbox</div>
     <button class="daily-pill" id="btnMenuDaily">✨ Daily Realm Update · <span id="menuDailyName">Today's Theme</span></button>
@@ -105,7 +105,7 @@
 <div id="loading" class="screen hidden">
   <div class="panel">
     <h2>Awakening the Realm…</h2>
-    <div class="surge-load">SURGE Engine · 32×32 Mystical Worldgen</div>
+    <div class="surge-load">SURGE Engine 2.0 · 32×32 Mystical Worldgen</div>
     <div class="bar"><div id="loadBar"></div></div>
     <div id="loadTip" class="tip"></div>
   </div>
@@ -117,6 +117,10 @@
   <div id="vignette"></div>
   <div id="water-overlay"></div>
   <div id="info"></div>
+  <div id="compass">
+    <div id="compassTrack"></div>
+    <div id="compassNear"></div>
+  </div>
   <div id="modeBadge" class="hidden"></div>
   <div id="toast"></div>
   <div id="bossbar" class="hidden"><div class="bname"></div><div class="btrack"><div class="bfill"></div></div></div>
@@ -186,15 +190,28 @@
   </div>
 </div>
 
+<!-- ===== VILLAGER TRADE & LORE ===== -->
+<div id="tradeModal" class="screen hidden">
+  <div class="panel wide mystic-panel">
+    <h2>🏘 <span id="tradeTitle">Village Merchant</span></h2>
+    <div id="tradeGreeting" class="daily-sub" style="text-align:center"></div>
+    <div id="tradeList" class="trade-grid"></div>
+    <div class="row-btns">
+      <button class="mbtn small" id="btnTradeClose">Leave</button>
+    </div>
+  </div>
+</div>
+
 <!-- ===== PAUSE / DEATH ===== -->
 <div id="pause" class="screen hidden">
   <div class="panel">
     <h2>Paused</h2>
-    <div class="surge-load">SURGE Engine v1.0</div>
+    <div class="surge-load">SURGE Engine v2.0 · Starfall Chronicles</div>
     <div class="pause-btns">
       <button class="mbtn" id="btnResume">Resume</button>
       <button class="mbtn mystic" id="btnSwitchMode">Switch to Creative</button>
       <button class="mbtn mystic hidden" id="btnCycleSky">🌌 Cycle Sky: Twilight</button>
+      <button class="mbtn mystic hidden" id="btnCycleWeather">🌦 Weather: Clear</button>
       <button class="mbtn" id="btnPauseDaily">✨ Daily Realm Update</button>
       <button class="mbtn" id="btnPauseSettings">Settings</button>
       <button class="mbtn" id="btnSaveQuit">Save &amp; Quit</button>

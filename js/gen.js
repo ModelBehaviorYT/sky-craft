@@ -205,6 +205,8 @@ export class Generator {
       [B.coal_ore, 22, 8, 4, 130], [B.copper_ore, 10, 6, 10, 90], [B.iron_ore, 12, 6, 4, 70],
       [B.silver_ore, 5, 5, 4, 45], [B.gold_ore, 4, 5, 4, 34], [B.ruby_ore, 2, 4, 4, 24],
       [B.sapphire_ore, 2, 4, 4, 24], [B.emerald_ore, 1.3, 3, 30, 140], [B.adamant_ore, 1.1, 3, 4, 16],
+      [B.mithril_ore, 1.6, 4, 8, 36], [B.moonstone_ore, 1.5, 4, 14, 56], [B.sunstone_ore, 1.4, 4, 10, 48],
+      [B.voidstone_ore, 1.0, 3, 4, 18],
     ];
     for (const [ore, tries, size, ymin, ymax] of ORES) {
       const n = Math.floor(tries + rnd());

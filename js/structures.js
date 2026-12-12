@@ -186,7 +186,7 @@ const BUILDERS = {
     for (let x = cx - 5; x <= cx + 5; x += 2) { if (x === cx) continue; set(x, fy + 1, cz - 6, B.stone_vslab); }
     set(cx, fy + 2, cz - 6, B.rune_stone);
     for (let z = cz - 4; z <= cz + 4; z += 2) { set(cx - 6, fy, z, B.stone_slab); set(cx + 6, fy, z, B.stone_slab); }
-    // Starter cave furniture: barrels, chests, chairs, table, books, spell altar
+    // Starter cave furniture: barrels, chests, chairs, table, books, bed, grimoire, spell altar, waystone
     set(cx - 5, fy, cz - 5, B.barrel); set(cx - 4, fy, cz - 5, B.barrel); set(cx - 5, fy + 1, cz - 5, B.barrel);
     set(cx + 5, fy, cz - 5, B.chest); set(cx + 4, fy, cz - 5, B.chest);
     set(cx + 5, fy, cz + 1, B.barrel); set(cx + 5, fy, cz + 2, B.barrel);
@@ -194,8 +194,12 @@ const BUILDERS = {
     set(cx - 2, fy + 1, cz - 1, B.books); set(cx - 1, fy + 1, cz - 1, B.arcane_lantern);
     set(cx - 3, fy, cz - 1, B.chair); set(cx, fy, cz - 1, B.chair); set(cx - 2, fy, cz - 2, B.chair); set(cx - 1, fy, cz, B.chair);
     for (let x = cx - 5; x <= cx - 2; x++) { set(x, fy, cz + 6, B.bookshelf); set(x, fy + 1, cz + 6, B.bookshelf); }
-    set(cx - 5, fy, cz + 4, B.books); set(cx - 5, fy, cz + 3, B.crafting_bench); set(cx - 5, fy, cz + 2, B.furnace);
+    set(cx - 5, fy, cz + 4, B.open_grimoire); set(cx - 5, fy, cz + 3, B.crafting_bench); set(cx - 5, fy, cz + 2, B.furnace);
     set(cx + 1, fy, cz + 5, B.spell_altar);
+    set(cx + 3, fy, cz + 5, B.oak_bed);
+    set(cx - 1, fy, cz + 5, B.waystone);
+    set(cx + 1, fy + 2, cz + 6, B.banner_purple);
+    set(cx - 1, fy + 2, cz + 6, B.banner_gold);
     for (const [lx, lz] of [[-3, -3], [3, -3], [-3, 3], [3, 3]]) set(cx + lx, fy + 3, cz + lz, B.lantern);
     set(cx + 3, fy, cz - 3, B.red_carpet); set(cx + 2, fy, cz - 3, B.red_carpet); set(cx + 3, fy, cz - 2, B.red_carpet); set(cx + 2, fy, cz - 2, B.red_carpet);
     set(cx + 4, fy, cz + 4, B.campfire);
@@ -571,13 +575,13 @@ const BUILDERS = {
 
 export function chestLoot(type, rnd) {
   const tables = {
-    starter_cave: [['apple', 3], ['bread', 2], ['stick', 6], ['torch', 4], ['arcane_lantern', 2]],
-    village: [['bread', 4], ['apple', 3], ['wheat_item', 6], ['iron_ingot', 2], ['stone_pickaxe', 1], ['book', 2], ['emerald', 1]],
-    castle: [['iron_ingot', 5], ['gold_ingot', 3], ['iron_sword', 1], ['arcane_sword', 1], ['steak', 4], ['ruby', 1], ['sapphire', 1]],
-    ice_castle: [['ice_crystal', 4], ['frost_crystal', 3], ['frost_blade', 1], ['frost_scale', 1], ['silver_ingot', 3], ['adamant', 1]],
-    pyramid: [['gold_ingot', 6], ['ruby', 2], ['emerald', 2], ['ember_blade', 1], ['gold_sword', 1], ['adamant', 1]],
-    temple: [['emerald', 3], ['gold_ingot', 3], ['book', 3], ['golem_core', 1], ['rune_stone', 6]],
-    arcane_shrine: [['starlight_crystal', 4], ['amethyst_crystal', 4], ['arcane_lantern', 3], ['arcane_sword', 1], ['adamant', 2]],
+    starter_cave: [['apple', 3], ['bread', 2], ['stick', 6], ['torch', 4], ['arcane_lantern', 2], ['recall_stone', 1]],
+    village: [['bread', 4], ['apple', 3], ['wheat_item', 6], ['iron_ingot', 2], ['stone_pickaxe', 1], ['book', 2], ['emerald', 1], ['longbow', 1], ['arrow', 8]],
+    castle: [['iron_ingot', 5], ['gold_ingot', 3], ['iron_sword', 1], ['arcane_sword', 1], ['steak', 4], ['ruby', 1], ['sapphire', 1], ['golden_apple', 1], ['mithril_ingot', 2]],
+    ice_castle: [['ice_crystal', 4], ['frost_crystal', 3], ['frost_blade', 1], ['frost_staff', 1], ['frost_scale', 1], ['silver_ingot', 3], ['adamant', 1]],
+    pyramid: [['gold_ingot', 6], ['ruby', 2], ['emerald', 2], ['ember_blade', 1], ['ember_staff', 1], ['gold_sword', 1], ['golden_apple', 1], ['adamant', 1]],
+    temple: [['emerald', 3], ['gold_ingot', 3], ['book', 3], ['golem_core', 1], ['rune_stone', 6], ['mithril_ingot', 2]],
+    arcane_shrine: [['starlight_crystal', 4], ['amethyst_crystal', 4], ['arcane_lantern', 3], ['arcane_staff', 1], ['arcane_sword', 1], ['recall_stone', 1], ['adamant', 2]],
     shipwreck: [['iron_ingot', 3], ['gold_ingot', 2], ['emerald', 1], ['apple', 3], ['string', 4], ['book', 1]],
     camp: [['raw_beef', 3], ['bread', 2], ['leather', 3], ['stone_axe', 1], ['coal', 4]],
     goblin_camp: [['goblin_ear', 3], ['iron_ingot', 2], ['bone', 4], ['stone_sword', 1], ['raw_pork', 3]],

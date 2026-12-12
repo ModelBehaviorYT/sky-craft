@@ -1,7 +1,7 @@
-// Sky Craft — Powered by SURGE Engine v1.0 (bootstrap, 3D held tools, menus, Daily Chronicles, Creative & Survival modes).
+// Sky Craft — Powered by SURGE Engine v2.0 (dynamic lights, weather, fantasy music, spells, villager trades, compass).
 import * as THREE from 'three';
 import { SurgeEngine } from './surge/engine.js';
-import { SurgeAtmosphere } from './surge/atmosphere.js';
+import { SurgeAtmosphere, WEATHER_LABELS } from './surge/atmosphere.js';
 import { SurgeDaily } from './surge/daily.js';
 import { buildAtlas, BLOCKS, B, info, isItem, idOf } from './blocks.js';
 import { World, KIND, UNLOADED } from './world.js';
@@ -11,7 +11,7 @@ import { Player, buildAvatar } from './player.js';
 import { MobManager } from './mobs.js';
 import { UI, setupInput } from './ui.js';
 import { loadSettings, resetSettings, buildSettingsUI, IS_TOUCH } from './settings.js';
-import { initAudio, sfx, unlockAudio } from './audio.js';
+import { initAudio, sfx, unlockAudio, setMusicMood } from './audio.js';
 import { mulberry32 } from './noise.js';
 import { moveEntity } from './physics.js';
 
@@ -77,7 +77,7 @@ class Game {
 
   // ---------- Menus & Daily Chronicles ----------
   setupMenus() {
-    const screens = ['menu', 'worlds', 'settings', 'loading', 'pause', 'death', 'dailyModal'];
+    const screens = ['menu', 'worlds', 'settings', 'loading', 'pause', 'death', 'dailyModal', 'tradeModal'];
     const show = id => { for (const s of screens) $(s).classList.toggle('hidden', s !== id); };
     this.show = show;
     let settingsReturn = 'menu';
@@ -143,6 +143,8 @@ class Game {
     $('btnResume').onclick = () => { click(); this.setPaused(false, 'menu'); };
     $('btnSwitchMode').onclick = () => { click(); this.toggleMode(); this.setPaused(false, 'menu'); };
     $('btnCycleSky').onclick = () => { click(); this.cycleSky(); this.setPaused(false, 'menu'); };
+    $('btnCycleWeather').onclick = () => { click(); this.cycleWeather(); this.setPaused(false, 'menu'); };
+    $('btnTradeClose').onclick = () => { click(); this.closeVillagerTrade(); };
     $('btnPauseSettings').onclick = () => { click(); settingsReturn = 'pause'; this.renderSettings(); show('settings'); };
     $('btnSaveQuit').onclick = () => { click(); this.save(); this.quit(); };
     $('btnRespawn').onclick = () => { click(); this.respawn(); };
@@ -244,8 +246,110 @@ class Game {
     this.toast(ph.title, ph.sub);
   }
 
+  cycleWeather() {
+    const w = this.atmosphere.cycleWeather();
+    const label = WEATHER_LABELS[w] || w;
+    const btn = $('btnCycleWeather');
+    if (btn) btn.textContent = `🌦 Weather: ${label.split(' ')[0]}`;
+    sfx('chime');
+    this.toast(label, w === 'starfall' ? 'Shooting stars streak across the realm' : w === 'aurora_storm' ? 'Mystical aurora curtains intensify' : w === 'rain' ? 'Rainfall and snowfall sweep the biomes' : 'Calm clear skies return');
+  }
+
+  castSpell(kind, player, itemInfo) {
+    if (kind === 'arrow' && player.mode !== 'creative') {
+      const arrowId = idOf('arrow');
+      if (player.count(id => id === arrowId) < 1) {
+        this.chat('You need Arrows to fire the Elven Longbow!');
+        return false;
+      }
+      player.take(id => id === arrowId, 1);
+    }
+    const dmg = (itemInfo && itemInfo.damage) ? itemInfo.damage : 9;
+    this.mobs.spawnPlayerSpell(kind, player, dmg);
+    return true;
+  }
+
+  openVillagerTrade(mob) {
+    this._tradeMob = mob;
+    try { document.exitPointerLock && document.exitPointerLock(); } catch (e) { }
+    this.setPaused(true, 'trade');
+    const vname = mob.villageName || 'Sky Craft';
+    $('tradeTitle').textContent = `${vname} Villager`;
+    $('tradeGreeting').textContent = `Welcome to ${vname}, traveler! Browse our mystical village wares.`;
+
+    const trades = [
+      { cost: ['oak_log', 6], out: ['bread', 4], note: 'Fresh Village Loaves' },
+      { cost: ['coal', 4], out: ['arcane_lantern', 2], note: 'Mystic Street Lamps' },
+      { cost: ['iron_ingot', 3], out: ['longbow', 1], note: 'Elven Ranger Bow' },
+      { cost: ['iron_ingot', 1], out: ['arrow', 12], note: 'Quiver of Arrows' },
+      { cost: ['gold_ingot', 2], out: ['recall_stone', 1], note: 'Sanctuary Warp Orb' },
+      { cost: ['emerald', 2], out: ['arcane_staff', 1], note: 'Staff of Starlight' },
+      { cost: ['sapphire', 2], out: ['frost_staff', 1], note: 'Glacier Spell Staff' },
+      { cost: ['ruby', 2], out: ['ember_staff', 1], note: 'Dragonfire Staff' },
+    ];
+    const startIdx = (mob.id * 2) % trades.length;
+    const picks = [];
+    for (let i = 0; i < 4; i++) picks.push(trades[(startIdx + i) % trades.length]);
+
+    const wrap = $('tradeList'); wrap.innerHTML = '';
+    if (!mob.gifted) {
+      const card = document.createElement('div');
+      card.className = 'trade-card';
+      card.innerHTML = `<div class="trow"><span class="tout">🎁 Free Welcome Gift</span><span class="tcost">FREE</span></div><div style="font-size:12px;color:#d6d0ee">2× Enchanted Bread + 1× Starlight Crystal</div>`;
+      const btn = document.createElement('button');
+      btn.className = 'mbtn mystic small';
+      btn.textContent = 'Accept Village Gift';
+      btn.onclick = () => {
+        mob.gifted = true;
+        this.player.give('bread', 2);
+        this.player.give('starlight_crystal', 1);
+        sfx('magic');
+        this.burst(mob.pos.x, mob.pos.y + 1.5, mob.pos.z, 0x78f4ff, 12);
+        this.chat(`${vname} Villager gifted you Bread & Starlight Crystal!`);
+        this.openVillagerTrade(mob);
+      };
+      card.appendChild(btn);
+      wrap.appendChild(card);
+    }
+
+    for (const tr of picks) {
+      const cId = idOf(tr.cost[0]), oId = idOf(tr.out[0]);
+      const cLbl = info(cId) ? info(cId).label : tr.cost[0];
+      const oLbl = info(oId) ? info(oId).label : tr.out[0];
+      const can = this.player.mode === 'creative' || this.player.count(id => id === cId) >= tr.cost[1];
+      const card = document.createElement('div');
+      card.className = 'trade-card';
+      card.innerHTML = `<div class="trow"><span class="tout">${tr.out[1]}× ${oLbl}</span><span class="tcost">${tr.cost[1]}× ${cLbl}</span></div><div style="font-size:12px;color:#d6d0ee">${tr.note}</div>`;
+      const btn = document.createElement('button');
+      btn.className = 'mbtn small' + (can ? ' mystic' : '');
+      btn.disabled = !can;
+      btn.style.opacity = can ? '1' : '0.5';
+      btn.textContent = this.player.mode === 'creative' ? 'Claim (Creative)' : (can ? 'Trade' : `Need ${tr.cost[1]}× ${cLbl}`);
+      btn.onclick = () => {
+        if (this.player.mode !== 'creative') {
+          if (this.player.count(id => id === cId) < tr.cost[1]) return;
+          this.player.take(id => id === cId, tr.cost[1]);
+        }
+        const left = this.player.give(oId, tr.out[1]);
+        if (left) this.dropItem(oId, left, this.player.pos.x, this.player.pos.y + 1, this.player.pos.z);
+        sfx('trade');
+        this.burst(mob.pos.x, mob.pos.y + 1.4, mob.pos.z, 0xffe068, 10);
+        this.openVillagerTrade(mob);
+      };
+      card.appendChild(btn);
+      wrap.appendChild(card);
+    }
+    this.show('tradeModal');
+  }
+
+  closeVillagerTrade() {
+    this.show(null);
+    this.setPaused(false, 'trade');
+    if (!this.touchMode()) this.lockPointer();
+  }
+
   giveCreativeStarterKit() {
-    const kit = ['arcane_sword', 'rune_stone', 'starlight_crystal', 'wisteria_planks', 'arcane_lantern', 'spell_altar', 'stone_bricks', 'redwood_planks', 'egg_ice_dragon'];
+    const kit = ['arcane_staff', 'ember_staff', 'frost_blade', 'rune_stone', 'starlight_crystal', 'arcane_lantern', 'royal_throne', 'wisteria_planks', 'egg_ice_dragon'];
     kit.forEach((name, idx) => {
       const id = idOf(name);
       if (id !== undefined) {
@@ -317,27 +421,32 @@ class Game {
       $('loadBar').style.width = (5 + (80 * i) / todo.length) + '%';
       if (i < todo.length) { setTimeout(step, 0); return; }
 
-      // Always spawn on the surface outside the starter cave entrance, facing the illuminated arch
-      const ex = this.world.gen.spawnExit;
-      if (ex) {
-        let best = null;
-        for (let r = 0; r <= 5 && !best; r++)
-          for (let dz = -r; dz <= r && !best; dz++)
-            for (let dx = -r; dx <= r && !best; dx++) {
-              if (Math.max(Math.abs(dx), Math.abs(dz)) !== r) continue;
-              const x = Math.floor(ex.x) + dx, z = Math.floor(ex.z) + dz, h = this.world.gen.column(x, z).h;
-              for (let y = h - 1; y <= h + 2; y++) {
-                const below = this.world.getBlock(x, y - 1, z), a = this.world.getBlock(x, y, z), b = this.world.getBlock(x, y + 1, z);
-                if (below !== 0 && below !== UNLOADED && BLOCKS[below] && BLOCKS[below].solid && (a === 0 || KIND[a] === 3) && b === 0) {
-                  best = { x: x + 0.5, y, z: z + 0.5 }; break;
-                }
+      // Always spawn on the surface outside the starter cave entrance, facing the illuminated arch (guaranteed on 100% of seeds)
+      const ex = this.world.gen.spawnExit || { x: sp.x + 18.5, z: sp.z + 0.5 };
+      const ecx = Math.floor(ex.x / 16), ecz = Math.floor(ex.z / 16);
+      if (!this.world.chunks.has(ecx + ',' + ecz)) this.world.generate(ecx, ecz);
+      let best = null;
+      for (let r = 0; r <= 10 && !best; r++)
+        for (let dz = -r; dz <= r && !best; dz++)
+          for (let dx = -r; dx <= r && !best; dx++) {
+            if (Math.max(Math.abs(dx), Math.abs(dz)) !== r) continue;
+            const x = Math.floor(ex.x) + dx, z = Math.floor(ex.z) + dz;
+            const h = this.world.gen.column(x, z).h;
+            for (let y = h - 1; y <= h + 4; y++) {
+              const below = this.world.getBlock(x, y - 1, z), a = this.world.getBlock(x, y, z), b = this.world.getBlock(x, y + 1, z);
+              if (below !== 0 && below !== UNLOADED && below !== B.water && BLOCKS[below] && BLOCKS[below].solid && (a === 0 || KIND[a] === 3) && b === 0) {
+                best = { x: x + 0.5, y, z: z + 0.5 }; break;
               }
             }
-        if (best) {
-          this.spawnPoint = best;
-          if (!save) { Object.assign(this.player.pos, this.spawnPoint); this.player.yaw = Math.PI / 2; this.player.pitch = -0.08; }
-        }
+          }
+      if (!best) {
+        const x = Math.floor(ex.x), z = Math.floor(ex.z), h = this.world.gen.column(x, z).h;
+        this.world.setBlock(x, h + 1, z, 0);
+        this.world.setBlock(x, h + 2, z, 0);
+        best = { x: x + 0.5, y: h + 1, z: z + 0.5 };
       }
+      this.spawnPoint = best;
+      if (!save) { Object.assign(this.player.pos, this.spawnPoint); this.player.yaw = Math.PI / 2; this.player.pitch = -0.08; }
 
       let meshed = 0;
       const meshStep = () => {
@@ -392,7 +501,9 @@ class Game {
 
   quit() {
     this.playing = false;
+    setMusicMood('menu');
     $('hud').classList.add('hidden'); $('inventory').classList.add('hidden'); $('dailyModal').classList.add('hidden');
+    if ($('tradeModal')) $('tradeModal').classList.add('hidden');
     document.exitPointerLock && document.exitPointerLock();
     this.show('menu');
   }
@@ -511,9 +622,11 @@ class Game {
       const tx = new THREE.CanvasTexture(c); tx.magFilter = tx.minFilter = THREE.NearestFilter; tx.colorSpace = THREE.SRGBColorSpace;
       return tx;
     };
+    const tintCol = d.tint ? new THREE.Color(d.tint) : new THREE.Color(0xffffff);
     const [top, side, bot] = d.faces.map(t => new THREE.MeshLambertMaterial({
-      map: tileTex(t), transparent: d.cutout || d.transparent, alphaTest: 0.3,
-      emissive: d.magic ? new THREE.Color(0x284858) : new THREE.Color(0x000000),
+      map: tileTex(t), color: tintCol, transparent: d.cutout || d.transparent, alphaTest: 0.3,
+      emissive: d.magic ? new THREE.Color(d.tint || 0x284858) : new THREE.Color(0x000000),
+      emissiveIntensity: d.magic ? 0.35 : 0,
     }));
     const mats = [side, side, top, bot, side, side];
     this._blockMats.set(id, mats); return mats;
@@ -620,6 +733,42 @@ class Game {
       m.rotation.set(0.2, 0.6, 0);
       return m;
     }
+    if (d.kind === 'staff') {
+      const g = new THREE.Group();
+      const woodMat = new THREE.MeshStandardMaterial({ color: '#5a3a20', roughness: 0.85 });
+      const goldMat = new THREE.MeshStandardMaterial({ color: '#e8c042', metalness: 0.6, roughness: 0.3 });
+      const orbMat = new THREE.MeshStandardMaterial({ color: d.color, emissive: new THREE.Color(d.color), emissiveIntensity: 0.9, roughness: 0.2 });
+      const shaft = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.56, 0.036), woodMat);
+      shaft.position.y = 0.08; g.add(shaft);
+      const crown = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.04, 0.11), goldMat);
+      crown.position.y = 0.36; g.add(crown);
+      const orb = new THREE.Mesh(new THREE.OctahedronGeometry(0.085, 0), orbMat);
+      orb.position.y = 0.45; g.add(orb);
+      g.rotation.set(-0.28, 0.2, -0.1);
+      g.position.set(0, 0.02, -0.05);
+      return g;
+    }
+    if (d.kind === 'bow') {
+      const g = new THREE.Group();
+      const woodMat = new THREE.MeshStandardMaterial({ color: '#8a5c32', roughness: 0.85 });
+      const strMat = new THREE.MeshBasicMaterial({ color: '#ece8dc' });
+      const mid = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.22, 0.04), woodMat);
+      g.add(mid);
+      const top = new THREE.Mesh(new THREE.BoxGeometry(0.028, 0.2, 0.032), woodMat);
+      top.position.set(0, 0.17, 0.06); top.rotation.x = 0.55; g.add(top);
+      const bot = new THREE.Mesh(new THREE.BoxGeometry(0.028, 0.2, 0.032), woodMat);
+      bot.position.set(0, -0.17, 0.06); bot.rotation.x = -0.55; g.add(bot);
+      const str = new THREE.Mesh(new THREE.BoxGeometry(0.008, 0.46, 0.008), strMat);
+      str.position.set(0, 0, 0.12); g.add(str);
+      g.rotation.set(0, 0.2, 0);
+      g.position.set(0, 0.08, -0.04);
+      return g;
+    }
+    if (d.kind === 'orb') {
+      const orb = new THREE.Mesh(new THREE.OctahedronGeometry(0.11, 1), new THREE.MeshStandardMaterial({ color: d.color, emissive: new THREE.Color(d.color), emissiveIntensity: 0.85, roughness: 0.2 }));
+      orb.position.set(0, 0.08, -0.04);
+      return orb;
+    }
     if (d.kind === 'sword' || d.kind === 'pick' || d.kind === 'axe' || d.kind === 'shovel') {
       const g = new THREE.Group();
       const woodMat = new THREE.MeshStandardMaterial({ color: '#6b4828', roughness: 0.9 });
@@ -682,7 +831,7 @@ class Game {
     if (fp) this.heldMesh.add(fp);
     if (this.avatar && this.avatar.heldMount) {
       const tp = this.makeHeld3D(h.id);
-      if (tp) { tp.scale.setScalar(1.25); this.avatar.heldMount.add(tp); }
+      if (tp) { tp.scale.setScalar(1.35); tp.position.set(0.14, 0.04, 0.06); tp.rotation.z -= 0.28; this.avatar.heldMount.add(tp); }
     }
   }
 
@@ -705,8 +854,56 @@ class Game {
     }
     this.world.update(p.pos.x, p.pos.z, 6);
     this.atmosphere.update(dt, this.t, this);
+    this.updateDynamicLights();
+    this.engine.updateCameraPolish(dt, (p.sprinting || p.flying) ? 6 : (p.blessingT > 0 ? 3 : 0));
     this.updateView(dt);
     this.updateInfo();
+    this.updateMusicMood();
+  }
+
+  updateDynamicLights() {
+    if (!this.world || !this.player) return;
+    this.engine.beginDynamicLights();
+    const p = this.player;
+    const h = p.heldInfo();
+    if (h) {
+      let col = null, rad = 0;
+      if (h.name === 'torch' || h.name === 'lantern' || h.name === 'campfire' || h.name === 'brazier' || h.name === 'lava') { col = [1.0, 0.72, 0.34]; rad = 11; }
+      else if (h.name === 'ember_staff' || h.name === 'ember_blade' || h.name === 'ember_crystal') { col = [1.0, 0.45, 0.14]; rad = 11; }
+      else if (h.name === 'frost_staff' || h.name === 'frost_blade' || h.name === 'frost_crystal') { col = [0.55, 0.88, 1.0]; rad = 10; }
+      else if (h.magic || h.light >= 8) { col = [0.42, 0.92, 1.0]; rad = 11; }
+      if (col) {
+        const d = p.lookDir();
+        this.engine.pushDynamicLight(p.pos.x + d.x * 0.6, p.pos.y + 1.35 + d.y * 0.4, p.pos.z + d.z * 0.6, rad, col[0], col[1], col[2], true);
+      }
+    }
+    if (this.mobs) {
+      for (const pr of this.mobs.projectiles) {
+        if (pr.light && pr.rad) {
+          const q = pr.mesh.position;
+          this.engine.pushDynamicLight(q.x, q.y, q.z, pr.rad, pr.light[0], pr.light[1], pr.light[2]);
+        }
+      }
+      for (const m of this.mobs.mobs) {
+        if (!m.dead && (m.sp.id === 'wisp' || m.sp.id === 'fire_wolf')) {
+          const d2 = (m.pos.x - p.pos.x) ** 2 + (m.pos.z - p.pos.z) ** 2;
+          if (d2 < 900) {
+            const c = m.sp.id === 'fire_wolf' ? [1.0, 0.48, 0.14] : [0.45, 0.95, 1.0];
+            this.engine.pushDynamicLight(m.pos.x, m.pos.y + 0.8, m.pos.z, 8, c[0], c[1], c[2]);
+          }
+        }
+      }
+    }
+    this.engine.commitDynamicLights(this.world.uniforms);
+  }
+
+  updateMusicMood() {
+    if (!this.playing || !this.player) { setMusicMood('menu'); return; }
+    const bb = $('bossbar');
+    if (bb && !bb.classList.contains('hidden')) { setMusicMood('boss'); return; }
+    if (this.player.pos.y < SEA - 12) { setMusicMood('cave'); return; }
+    if (this.daylight < 0.45) { setMusicMood('night'); return; }
+    setMusicMood('day');
   }
 
   updateView(dt) {
@@ -750,6 +947,25 @@ class Game {
     if (s.showFps) txt += `SURGE ${this.engine.version} · ${this.engine.fps} fps · chunks ${this.world.chunks.size} · mobs ${this.mobs.mobs.length}\n`;
     if (s.showCoords) txt += `X ${Math.floor(p.pos.x)}  Y ${Math.floor(p.pos.y)}  Z ${Math.floor(p.pos.z)}\n${BIOME_NAMES[c.biome]} · ${this.clock()}`;
     if (el.textContent !== txt) el.textContent = txt;
+
+    // Refresh Mystical Landmark Compass every frame (cached POIs refreshed every 2s)
+    this._poiTimer = (this._poiTimer || 0) - 1;
+    if (this._poiTimer <= 0 || !this._pois) {
+      this._poiTimer = 90;
+      const icons = { village: '🏘', castle: '🏰', ice_castle: '❄', kneeling_king: '👑', arcane_shrine: '✨', pyramid: '🔺', temple: '⛩', shipwreck: '⛵' };
+      const labels = { village: 'Village', castle: 'Castle', ice_castle: 'Ice Castle', kneeling_king: 'Kneeling King', arcane_shrine: 'Arcane Shrine', pyramid: 'Desert Pyramid', temple: 'Ancient Temple', shipwreck: 'Shipwreck' };
+      const list = structuresNear(this.world.gen, p.pos.x, p.pos.z, 380)
+        .filter(st => icons[st.type])
+        .map(st => ({ x: st.x, z: st.z, icon: icons[st.type], label: st.name ? `${st.name} Village` : labels[st.type], d: Math.hypot(st.x - p.pos.x, st.z - p.pos.z) }))
+        .sort((a, b) => a.d - b.d)
+        .slice(0, 5);
+      if (this.spawnPoint && Math.hypot(this.spawnPoint.x - p.pos.x, this.spawnPoint.z - p.pos.z) > 22) {
+        list.push({ x: this.spawnPoint.x, z: this.spawnPoint.z, icon: '🏠', label: 'Sanctuary' });
+      }
+      this._pois = list;
+    }
+    const bossOn = !$('bossbar').classList.contains('hidden');
+    this.ui.updateCompass(p, this._pois, bossOn);
 
     if (c.biome !== this.lastBiome && p.pos.y > SEA - 6) {
       if (this.lastBiome !== -1) this.toast(BIOME_NAMES[c.biome]);

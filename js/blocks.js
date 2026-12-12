@@ -79,6 +79,59 @@ export const SHAPES = {
   carpet: [[0, 0, 0, 1, 0.07, 1]],
   cactus: [[0.07, 0, 0.07, 0.93, 1, 0.93]],
   fence: [[0.36, 0, 0.36, 0.64, 1, 0.64]],
+  barrel: [
+    [0.05, 0, 0.05, 0.95, 1, 0.95],
+    [0.02, 0.16, 0.02, 0.98, 0.27, 0.98],
+    [0.02, 0.72, 0.02, 0.98, 0.83, 0.98],
+  ],
+  door: [
+    [0, 0, 0.82, 1, 1, 1],
+    [0.74, 0.42, 0.76, 0.86, 0.56, 1.02],
+  ],
+  door_open: [
+    [0, 0, 0, 0.18, 1, 1],
+    [0.16, 0.42, 0.74, 0.22, 0.56, 0.86],
+  ],
+  bed: [
+    [0.04, 0.18, 0.04, 0.96, 0.54, 0.96],
+    [0.08, 0.54, 0.08, 0.92, 0.66, 0.36],
+    [0.04, 0, 0.04, 0.18, 0.18, 0.18],
+    [0.82, 0, 0.04, 0.96, 0.18, 0.18],
+    [0.04, 0, 0.82, 0.18, 0.18, 0.96],
+    [0.82, 0, 0.82, 0.96, 0.18, 0.96],
+    [0.04, 0.18, 0.02, 0.96, 0.86, 0.12],
+  ],
+  wall: [
+    [0.24, 0, 0.24, 0.76, 1, 0.76],
+    [0, 0.12, 0.34, 1, 0.84, 0.66],
+  ],
+  pillar: [
+    [0.08, 0, 0.08, 0.92, 0.16, 0.92],
+    [0.18, 0.16, 0.18, 0.82, 0.84, 0.82],
+    [0.08, 0.84, 0.08, 0.92, 1, 0.92],
+  ],
+  arch: [
+    [0, 0.64, 0, 1, 1, 1],
+    [0, 0.36, 0, 0.26, 0.64, 1],
+    [0.74, 0.36, 0, 1, 0.64, 1],
+  ],
+  throne: [
+    [0.08, 0, 0.08, 0.92, 0.48, 0.92],
+    [0.06, 0.48, 0.08, 0.22, 0.74, 0.86],
+    [0.78, 0.48, 0.08, 0.94, 0.74, 0.86],
+    [0.08, 0.48, 0.76, 0.92, 1.38, 0.94],
+    [0.24, 1.38, 0.78, 0.76, 1.56, 0.92],
+  ],
+  waystone: [
+    [0.1, 0, 0.1, 0.9, 0.22, 0.9],
+    [0.22, 0.22, 0.22, 0.78, 1.0, 0.78],
+  ],
+  grimoire: [
+    [0.22, 0, 0.22, 0.78, 0.16, 0.78],
+    [0.36, 0.16, 0.36, 0.64, 0.76, 0.64],
+    [0.14, 0.76, 0.18, 0.86, 0.92, 0.82],
+    [0.2, 0.92, 0.24, 0.8, 1.02, 0.76],
+  ],
 };
 
 // ---------- 32x32 Texture Painter ----------
@@ -627,10 +680,42 @@ for (let s = 0; s < 10; s++) T('crack_' + s, p => {
   }
 });
 
+// SURGE v2.0 Additional High-Craft 32x32 Medieval, Architectural & Mystical Base Tiles
+T('mithril_ore', oreTile('#74e0ff', 2.0, 6, true));
+T('moonstone_ore', oreTile('#c8d8ff', 2.1, 6, true));
+T('sunstone_ore', oreTile('#ffba42', 2.1, 6, true));
+T('voidstone_ore', oreTile('#9842ff', 1.9, 5, true));
+T('door_wood', p => { planks(p, '#9c7246', '#4a321a', false); p.border('#342010', 8); for (const y of [7, 23]) p.rect(2, y, 28, 3, '#44464e', 8); p.rect(23, 14, 4, 4, '#e6be4c', 8); });
+T('door_iron', p => { p.noise('#b8bec8', 14); p.border('#4e545e', 8); p.bevel(2, 2, 28, 28, 22, -22); for (let y = 5; y < 14; y += 3) p.rect(6, y, 20, 2, '#2a2e36'); p.rect(23, 15, 4, 4, '#626872'); });
+T('door_arcane', p => { p.noise('#3a2e5c', 16); p.border('#d8b858', 8); p.runeGlyph('#42c8e8', '#98ffff'); p.rect(23, 14, 4, 4, '#78f8ff'); });
+T('bed_top', p => { p.noise('#d8d4cc', 14); p.rect(0, 0, 32, 10, '#f4f0e8', 8); p.bevel(2, 2, 28, 7, 14, -14); p.rect(0, 10, 32, 22, '#c8c4bc', 16); p.rect(0, 10, 32, 2, '#f0d278'); });
+T('waystone_tex', p => { bricks(p, '#54586a', '#262a38', 16, 8, 16); p.border('#8ce8f8', 8); p.runeGlyph('#48e0ff', '#d4ffff'); });
+T('grimoire_tex', p => { p.noise('#5c2e28', 16); p.rect(4, 4, 24, 24, '#f0e2c0', 10); p.rect(15, 4, 2, 24, '#8a6c44'); p.runeGlyph('#6c42d8', '#48e0f0'); });
+T('throne_tex', p => { p.noise('#9c2c34', 18); p.border('#e8c048', 10); p.bevel(2, 2, 28, 28, 22, -22); p.rect(13, 6, 6, 20, '#f0cc58', 12); });
+
+// Neutral-white crisp 32x32 architectural base tiles for 1,000+ tinted medieval/mystical blocks
+T('stone_base', p => { p.noise('#e2e2e2', 20); p.speckle('#ffffff', 42); p.speckle('#b4b4b4', 42); });
+T('bricks_base', p => bricks(p, '#e4e4e4', '#949494', 16, 8, 18));
+T('polished_base', p => { p.noise('#eaeaea', 10); p.border('#aaaaaa'); p.bevel(1, 1, 30, 30, 18, -18); });
+T('chiseled_base', p => { p.noise('#e4e4e4', 12); p.border('#9a9a9a'); p.bevel(2, 2, 28, 28, 16, -16); p.bevel(7, 7, 18, 18, -18, 18); p.rect(12, 12, 8, 8, '#ffffff', 12); });
+T('cracked_base', p => { bricks(p, '#e2e2e2', '#909090', 16, 8, 18); for (let k = 0; k < 5; k++) { let x = p.r() * 32, y = p.r() * 32; for (let i = 0; i < 14; i++) { p.px(x | 0, y | 0, [96, 96, 96]); x += p.r() * 2 - 0.7; y += p.r() * 2 - 0.7; } } });
+T('mossy_base', p => { bricks(p, '#e0e0e0', '#909090', 16, 8, 18); for (let k = 0; k < 120; k++) { const x = (p.r() * 32) | 0, y = (p.r() * 32) | 0; if (Math.sin(x * 0.28 + 1) + Math.cos(y * 0.3) > 0.35) p.px(x, y, [138, 188, 108]); } });
+T('pillar_base', p => { p.noise('#eaeaea', 10); for (let x = 3; x < 32; x += 6) for (let y = 0; y < 32; y++) p.px(x, y, [186, 186, 186]); p.rect(0, 0, 32, 3, '#c8c8c8'); p.rect(0, 29, 32, 3, '#c8c8c8'); });
+T('cobble_base', p => cobble(p, '#dfdfdf', '#8e8e8e', 11, 28));
+T('rune_base', p => { bricks(p, '#d4d4d8', '#84848c', 16, 8, 14); p.border('#a4a4ac', 8); p.runeGlyph('#d8d8d8', '#ffffff'); });
+T('stained_base', p => { p.clear(); for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) p.px(x, y, [242, 242, 246], 118); p.border('#7a7a82', 6); for (let i = 1; i < 31; i++) { p.px(i, 15, [110, 110, 118]); p.px(15, i, [110, 110, 118]); } for (let i = 4; i < 11; i++) p.px(i, 14 - i, [255, 255, 255], 200); });
+T('shingle_base', p => { for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++) { const off = (r % 2) * 4; for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) { const v = (y * 3) - 10 + (p.r() - 0.5) * 14; p.px(c * 8 + x + off, r * 8 + y, [224 + v, 224 + v, 224 + v]); } for (let x = 0; x < 8; x++) p.px(c * 8 + x + off, r * 8 + 7, [142, 142, 142]); } });
+T('tapestry_base', p => { p.noise('#e6e6e6', 14); p.border('#ffffff', 8); p.bevel(3, 3, 26, 26, 18, -18); for (let y = 8; y < 24; y++) { const w = 12 - Math.abs(y - 16); p.rect(16 - w / 2, y, w, 1, '#ffffff'); } });
+T('crystal_base', p => crystalTex(p, '#d8d8dc', '#ffffff', '#94949c'));
+T('lantern_base', p => { p.noise('#9c9ca4', 10); p.rect(3, 3, 26, 26, '#e6e6e6', 20); p.rect(8, 8, 16, 16, '#ffffff', 10); for (let i = 0; i < 32; i += 10) p.rect(i, 0, 2, 32, '#5e5e66'); p.rect(0, 0, 32, 3, '#5e5e66'); p.rect(0, 29, 32, 3, '#5e5e66'); });
+T('planks_base', p => planks(p, '#e6e6e6', '#a4a4a4'));
+T('glazed_base', p => { p.noise('#e8e8e8', 10); p.border('#b0b0b0'); for (let i = 0; i < 16; i++) { p.px(i, i, [255, 255, 255]); p.px(31 - i, i, [255, 255, 255]); p.px(i, 31 - i, [196, 196, 196]); p.px(31 - i, 31 - i, [196, 196, 196]); } p.bevel(4, 4, 24, 24, 18, -18); });
+
 // ---------- Blocks ----------
 export const B = {}; // name -> id
 export const BLOCKS = []; // id -> def
 function def(name, o) {
+  if (B[name] !== undefined) return B[name];
   const id = BLOCKS.length;
   const d = Object.assign({
     id, name,
@@ -639,12 +724,19 @@ function def(name, o) {
     solid: true, opaque: true, hardness: 1, tool: null, tier: 0,
     shape: 'cube', light: 0, magic: false, drop: undefined,
     transparent: false, liquid: false, cutout: false,
+    tint: null,
   }, o);
   if (d.shape !== 'cube') d.opaque = false;
   if (d.shape === 'cross') { d.solid = false; d.cutout = true; }
   if (d.transparent || d.cutout || d.liquid) d.opaque = false;
   const t = o.tex; d.tex = typeof t === 'string' ? [t, t, t] : t; // [top, side, bottom]
   if (d.front === undefined) d.front = null;
+  if (d.tint) {
+    const rgb = hexToRgb(d.tint);
+    d.tintRGB = [rgb[0] / 255, rgb[1] / 255, rgb[2] / 255];
+  } else {
+    d.tintRGB = [1, 1, 1];
+  }
   BLOCKS.push(d); B[name] = id; return id;
 }
 
@@ -770,12 +862,23 @@ def('red_carpet', { tex: 'wool_red', hardness: 0.1, shape: 'carpet', solid: fals
 def('hay_bale', { tex: ['hay_top', 'hay_side', 'hay_top'], hardness: 0.5, cat: 'decor' });
 
 // Furniture
-def('barrel', { tex: ['barrel_top', 'barrel_side', 'barrel_top'], hardness: 2, tool: 'axe', container: 9, cat: 'furniture' });
+def('barrel', { tex: ['barrel_top', 'barrel_side', 'barrel_top'], shape: 'barrel', hardness: 2, tool: 'axe', container: 9, cat: 'furniture' });
 def('chest', { tex: ['chest_top', 'chest_side', 'chest_top'], front: 'chest_front', shape: 'chest', hardness: 2, tool: 'axe', container: 18, cat: 'furniture' });
 def('bookshelf', { tex: ['oak_planks', 'bookshelf', 'oak_planks'], hardness: 1.5, tool: 'axe', drop: 'book', cat: 'furniture' });
 def('books', { tex: 'books', shape: 'books', hardness: 0.2, solid: false, label: 'Stack of Books', drop: 'book', cat: 'furniture' });
-def('chair', { tex: 'oak_planks', shape: 'chair', hardness: 1, tool: 'axe', cat: 'furniture' });
+def('open_grimoire', { tex: 'grimoire_tex', shape: 'grimoire', hardness: 0.8, light: 9, magic: true, label: 'Arcane Grimoire Lectern', cat: 'mystical' });
+def('chair', { tex: 'oak_planks', shape: 'chair', hardness: 1, tool: 'axe', sit: true, cat: 'furniture' });
+def('royal_throne', { tex: 'throne_tex', shape: 'throne', hardness: 2, tool: 'axe', sit: true, label: 'Royal Throne', cat: 'furniture' });
 def('table', { tex: 'timber_planks', shape: 'table', hardness: 1, tool: 'axe', cat: 'furniture' });
+def('oak_bed', { tex: ['bed_top', 'oak_planks', 'oak_planks'], shape: 'bed', hardness: 1, tool: 'axe', bed: true, label: 'Adventurer Bed', cat: 'furniture' });
+def('royal_bed', { tex: ['bed_top', 'timber_planks', 'timber_planks'], shape: 'bed', hardness: 1, tool: 'axe', bed: true, tint: '#c8424c', label: 'Royal Crimson Bed', cat: 'furniture' });
+def('oak_door', { tex: 'door_wood', shape: 'door', hardness: 1.5, tool: 'axe', doorPair: 'oak_door_open', label: 'Medieval Oak Door', cat: 'furniture' });
+def('oak_door_open', { tex: 'door_wood', shape: 'door_open', solid: false, hardness: 1.5, tool: 'axe', doorPair: 'oak_door', drop: 'oak_door', cat: 'hidden' });
+def('iron_door', { tex: 'door_iron', shape: 'door', hardness: 3, tool: 'pick', doorPair: 'iron_door_open', label: 'Castle Iron Door', cat: 'furniture' });
+def('iron_door_open', { tex: 'door_iron', shape: 'door_open', solid: false, hardness: 3, tool: 'pick', doorPair: 'iron_door', drop: 'iron_door', cat: 'hidden' });
+def('arcane_door', { tex: 'door_arcane', shape: 'door', hardness: 2.5, tool: 'pick', light: 10, magic: true, doorPair: 'arcane_door_open', label: 'Arcane Sanctum Door', cat: 'mystical' });
+def('arcane_door_open', { tex: 'door_arcane', shape: 'door_open', solid: false, hardness: 2.5, tool: 'pick', light: 10, magic: true, doorPair: 'arcane_door', drop: 'arcane_door', cat: 'hidden' });
+def('waystone', { tex: 'waystone_tex', shape: 'waystone', hardness: 3, tool: 'pick', light: 14, magic: true, waystone: true, label: 'Arcane Waystone', cat: 'mystical' });
 def('crafting_bench', { tex: ['crafting_top', 'crafting_side', 'oak_planks'], hardness: 2, tool: 'axe', station: 'bench', cat: 'furniture' });
 def('furnace', { tex: ['furnace_side', 'furnace_side', 'furnace_side'], front: 'furnace_front', hardness: 3, tool: 'pick', tier: 1, station: 'furnace', cat: 'furniture' });
 def('lantern', { tex: 'lantern', shape: 'lantern', hardness: 0.5, light: 15, solid: false, cat: 'lights' });
@@ -783,6 +886,134 @@ def('torch', { tex: 'torch', shape: 'torch', hardness: 0.1, light: 13, solid: fa
 def('campfire', { tex: 'campfire', shape: 'campfire', hardness: 1, light: 14, solid: false, station: 'fire', cat: 'lights' });
 def('cactus', { tex: ['cactus_top', 'cactus_side', 'cactus_top'], shape: 'cactus', hardness: 0.4, damage: 1, cat: 'nature' });
 def('fence', { tex: 'fence', shape: 'fence', hardness: 1.5, tool: 'axe', label: 'Oak Post', cat: 'furniture' });
+
+// Additional Fantasy Ores
+def('mithril_ore', { tex: 'mithril_ore', hardness: 4, tool: 'pick', tier: 3, drop: 'mithril_ingot', xp: 6, light: 7, magic: true, cat: 'ores' });
+def('moonstone_ore', { tex: 'moonstone_ore', hardness: 3.5, tool: 'pick', tier: 2, drop: 'moonstone', xp: 5, light: 8, magic: true, cat: 'ores' });
+def('sunstone_ore', { tex: 'sunstone_ore', hardness: 3.5, tool: 'pick', tier: 2, drop: 'sunstone', xp: 5, light: 10, magic: true, cat: 'ores' });
+def('voidstone_ore', { tex: 'voidstone_ore', hardness: 4.5, tool: 'pick', tier: 3, drop: 'voidstone', xp: 8, light: 8, magic: true, cat: 'ores' });
+
+// ---------- SURGE v2.0 Massive 1,100+ Block Architectural & Mystical Expansion ----------
+// 1) Full medieval architectural kit for ALL 25 Hytale + requested wood types (250+ wood blocks)
+for (const w of WOODS) {
+  const n = w[0], lbl = n[0].toUpperCase() + n.slice(1), plankCol = w[6];
+  def(n + '_slab', { tex: n + '_planks', hardness: 2, tool: 'axe', shape: 'slab', label: `${lbl} Slab`, cat: 'woods' });
+  def(n + '_vslab', { tex: n + '_planks', hardness: 2, tool: 'axe', shape: 'vslab', label: `${lbl} Vertical Slab`, cat: 'woods' });
+  def(n + '_stairs', { tex: n + '_planks', hardness: 2, tool: 'axe', shape: 'stairs', label: `${lbl} Stairs`, cat: 'woods' });
+  def(n + '_fence', { tex: n + '_planks', hardness: 1.5, tool: 'axe', shape: 'fence', label: `${lbl} Fence Post`, cat: 'woods' });
+  def(n + '_pillar', { tex: [n + '_log_top', n + '_log', n + '_log_top'], hardness: 2, tool: 'axe', shape: 'pillar', label: `${lbl} Carved Pillar`, cat: 'woods' });
+  def(n + '_arch', { tex: n + '_planks', hardness: 2, tool: 'axe', shape: 'arch', label: `${lbl} Archway`, cat: 'woods' });
+  def(n + '_chair', { tex: n + '_planks', hardness: 1, tool: 'axe', shape: 'chair', sit: true, label: `${lbl} Chair`, cat: 'furniture' });
+  def(n + '_table', { tex: n + '_planks', hardness: 1, tool: 'axe', shape: 'table', label: `${lbl} Table`, cat: 'furniture' });
+  def(n + '_shingles', { tex: 'shingle_base', tint: plankCol, hardness: 1.8, tool: 'axe', label: `${lbl} Roof Shingles`, cat: 'woods' });
+  def(n + '_carved', { tex: 'chiseled_base', tint: plankCol, hardness: 2, tool: 'axe', label: `Carved ${lbl} Wood`, cat: 'woods' });
+  def(n + '_door', { tex: 'door_wood', tint: plankCol, hardness: 1.8, tool: 'axe', shape: 'door', doorPair: n + '_door_open', label: `${lbl} Door`, cat: 'furniture' });
+  def(n + '_door_open', { tex: 'door_wood', tint: plankCol, hardness: 1.8, tool: 'axe', shape: 'door_open', solid: false, doorPair: n + '_door', drop: n + '_door', cat: 'hidden' });
+}
+
+// 2) 18 Medieval & Fantasy Stone/Mineral Families × 15 Architectural Shapes (270+ stone blocks)
+const STONE_FAMILIES = [
+  ['limestone', 'Limestone', '#d8d0b8', false],
+  ['basalt', 'Basalt', '#3c3e46', false],
+  ['deepslate', 'Deepslate', '#4a4e5a', false],
+  ['prismarine', 'Prismarine', '#4ea89e', true],
+  ['red_sandstone', 'Red Sandstone', '#c26a3c', false],
+  ['quartzite', 'Quartzite', '#f0ece4', false],
+  ['alabaster', 'Alabaster', '#f6f2ea', false],
+  ['moss_stone', 'Mossy Ruin', '#6a8658', false],
+  ['tuff', 'Volcanic Tuff', '#78746c', false],
+  ['diorite', 'Diorite', '#cac8c4', false],
+  ['andesite', 'Andesite', '#8e9094', false],
+  ['bluestone', 'Bluestone', '#5c7296', false],
+  ['mithril_stone', 'Mithril Alloy', '#7ce0f6', true],
+  ['moonstone', 'Moonstone', '#c4d4ff', true],
+  ['sunstone', 'Sunstone', '#f6b848', true],
+  ['voidstone', 'Voidstone', '#783ec4', true],
+  ['starstone', 'Starstone', '#44d8e8', true],
+  ['dragonstone', 'Dragonstone', '#a62e3a', true],
+];
+for (const [key, lbl, hex, isMag] of STONE_FAMILIES) {
+  const cat = isMag ? 'mystical' : 'stone';
+  const lt = isMag ? 9 : 0;
+  def(key + '_block', { tex: 'stone_base', tint: hex, hardness: 2, tool: 'pick', tier: 1, magic: isMag, light: lt, label: `${lbl} Block`, cat });
+  def(key + '_bricks', { tex: 'bricks_base', tint: hex, hardness: 2, tool: 'pick', tier: 1, magic: isMag, light: lt, label: `${lbl} Bricks`, cat });
+  def(key + '_polished', { tex: 'polished_base', tint: hex, hardness: 2, tool: 'pick', tier: 1, magic: isMag, light: lt, label: `Polished ${lbl}`, cat });
+  def(key + '_chiseled', { tex: 'chiseled_base', tint: hex, hardness: 2, tool: 'pick', tier: 1, magic: isMag, light: lt, label: `Chiseled ${lbl}`, cat });
+  def(key + '_cracked', { tex: 'cracked_base', tint: hex, hardness: 1.8, tool: 'pick', tier: 1, label: `Cracked ${lbl} Bricks`, cat });
+  def(key + '_mossy', { tex: 'mossy_base', tint: hex, hardness: 1.8, tool: 'pick', tier: 1, label: `Mossy ${lbl} Bricks`, cat });
+  def(key + '_cobble', { tex: 'cobble_base', tint: hex, hardness: 2, tool: 'pick', tier: 1, label: `Cobbled ${lbl}`, cat });
+  def(key + '_pillar', { tex: 'pillar_base', tint: hex, hardness: 2, tool: 'pick', tier: 1, shape: 'pillar', magic: isMag, light: lt, label: `${lbl} Pillar`, cat });
+  def(key + '_slab', { tex: 'bricks_base', tint: hex, hardness: 1.8, tool: 'pick', tier: 1, shape: 'slab', label: `${lbl} Slab`, cat });
+  def(key + '_vslab', { tex: 'bricks_base', tint: hex, hardness: 1.8, tool: 'pick', tier: 1, shape: 'vslab', label: `${lbl} Vertical Slab`, cat });
+  def(key + '_stairs', { tex: 'bricks_base', tint: hex, hardness: 1.8, tool: 'pick', tier: 1, shape: 'stairs', label: `${lbl} Stairs`, cat });
+  def(key + '_wall', { tex: 'cobble_base', tint: hex, hardness: 2, tool: 'pick', tier: 1, shape: 'wall', label: `${lbl} Wall`, cat });
+  def(key + '_arch', { tex: 'bricks_base', tint: hex, hardness: 2, tool: 'pick', tier: 1, shape: 'arch', label: `${lbl} Archway`, cat });
+  def(key + '_rune', { tex: 'rune_base', tint: hex, hardness: 2.2, tool: 'pick', tier: 1, magic: true, light: 12, label: `Runic ${lbl}`, cat: 'mystical' });
+  def(key + '_tile', { tex: 'glazed_base', tint: hex, hardness: 1.8, tool: 'pick', tier: 1, label: `${lbl} Mosaic Tile`, cat: 'decor' });
+}
+
+// 3) 18 Royal & Arcane Dye Colors × 16 Decor, Glass, Crystal, Roof, Tapestry & Furniture Blocks (288 blocks)
+const DYE_COLORS = [
+  ['crimson', 'Crimson', '#c42e38'],
+  ['royal_blue', 'Royal Blue', '#2e58c8'],
+  ['emerald', 'Emerald', '#28a858'],
+  ['royal_gold', 'Royal Gold', '#eab832'],
+  ['amethyst', 'Amethyst', '#9848e0'],
+  ['starlight_cyan', 'Starlight Cyan', '#3ce0ec'],
+  ['obsidian_dark', 'Midnight', '#38344a'],
+  ['ivory', 'Ivory', '#f2ece0'],
+  ['rose', 'Rose', '#e86898'],
+  ['amber', 'Amber', '#e68428'],
+  ['teal', 'Teal', '#26948c'],
+  ['indigo', 'Indigo', '#4638a8'],
+  ['sage', 'Sage', '#78a464'],
+  ['copper', 'Copper', '#c4683c'],
+  ['silver', 'Silver', '#cfd8e4'],
+  ['frost', 'Frost', '#9ad8ff'],
+  ['ember', 'Ember', '#f05424'],
+  ['celestial', 'Celestial', '#b88aff'],
+];
+for (const [key, lbl, hex] of DYE_COLORS) {
+  def('dye_wool_' + key, { tex: 'wool_white', tint: hex, hardness: 0.8, label: `${lbl} Medieval Wool`, cat: 'decor' });
+  def('dye_carpet_' + key, { tex: 'wool_white', tint: hex, hardness: 0.1, shape: 'carpet', solid: false, label: `${lbl} Carpet`, cat: 'decor' });
+  def('dye_tapestry_' + key, { tex: 'tapestry_base', tint: hex, hardness: 0.6, shape: 'vslab', label: `${lbl} Royal Tapestry`, cat: 'decor' });
+  def('dye_glass_' + key, { tex: 'stained_base', tint: hex, hardness: 0.3, transparent: true, label: `${lbl} Leaded Glass`, cat: 'decor' });
+  def('dye_crystal_' + key, { tex: 'crystal_base', tint: hex, hardness: 1, shape: 'crystal', solid: false, light: 12, magic: true, label: `${lbl} Arcane Crystal`, cat: 'mystical' });
+  def('dye_crystal_block_' + key, { tex: 'crystal_base', tint: hex, hardness: 2, tool: 'pick', light: 10, magic: true, label: `${lbl} Crystal Block`, cat: 'mystical' });
+  def('dye_crystal_bricks_' + key, { tex: 'bricks_base', tint: hex, hardness: 2, tool: 'pick', light: 9, magic: true, label: `${lbl} Crystal Bricks`, cat: 'mystical' });
+  def('dye_lantern_' + key, { tex: 'lantern_base', tint: hex, hardness: 0.5, shape: 'lantern', solid: false, light: 15, magic: true, label: `${lbl} Magic Lantern`, cat: 'lights' });
+  def('dye_shingles_' + key, { tex: 'shingle_base', tint: hex, hardness: 1.5, tool: 'pick', label: `${lbl} Castle Shingles`, cat: 'decor' });
+  def('dye_rune_' + key, { tex: 'rune_base', tint: hex, hardness: 2, tool: 'pick', light: 13, magic: true, label: `${lbl} Glowing Rune`, cat: 'mystical' });
+  def('dye_planks_' + key, { tex: 'planks_base', tint: hex, hardness: 2, tool: 'axe', label: `${lbl} Painted Planks`, cat: 'woods' });
+  def('dye_glazed_' + key, { tex: 'glazed_base', tint: hex, hardness: 1.4, tool: 'pick', label: `${lbl} Glazed Tile`, cat: 'decor' });
+  def('dye_terracotta_' + key, { tex: 'stone_base', tint: hex, hardness: 1.25, tool: 'pick', label: `${lbl} Terracotta`, cat: 'decor' });
+  def('dye_bed_' + key, { tex: ['bed_top', 'planks_base', 'planks_base'], tint: hex, hardness: 1, tool: 'axe', shape: 'bed', bed: true, label: `${lbl} Bed`, cat: 'furniture' });
+  def('dye_throne_' + key, { tex: 'throne_tex', tint: hex, hardness: 2, tool: 'axe', shape: 'throne', sit: true, label: `${lbl} Throne`, cat: 'furniture' });
+  def('dye_lamp_pillar_' + key, { tex: 'lantern_base', tint: hex, hardness: 1.5, shape: 'pillar', light: 14, magic: true, label: `${lbl} Glow Pillar`, cat: 'lights' });
+}
+
+// 4) Classic Medieval Stone Variants (Walls, Pillars, Arches, Stairs, Slabs, VSlabs for core stones)
+for (const [base, tex, lbl] of [
+  ['cobble', 'cobble', 'Cobblestone'],
+  ['mossy_cobble', 'mossy_cobble', 'Mossy Cobblestone'],
+  ['stone_bricks', 'stone_bricks', 'Stone Brick'],
+  ['mossy_stone_bricks', 'mossy_stone_bricks', 'Mossy Stone Brick'],
+  ['cracked_stone_bricks', 'cracked_stone_bricks', 'Cracked Stone Brick'],
+  ['granite', 'granite_bricks', 'Granite'],
+  ['slate', 'slate_bricks', 'Slate'],
+  ['marble', 'marble_bricks', 'Marble'],
+  ['obsidian', 'obsidian_bricks', 'Obsidian'],
+  ['sandstone', 'sandstone_bricks', 'Sandstone'],
+  ['clay_bricks', 'clay_bricks', 'Clay Brick'],
+  ['mud_bricks', 'mud_bricks', 'Mud Brick'],
+]) {
+  def(base + '_slab', { tex, hardness: 1.8, tool: 'pick', tier: 1, shape: 'slab', label: `${lbl} Slab`, cat: 'stone' });
+  def(base + '_vslab', { tex, hardness: 1.8, tool: 'pick', tier: 1, shape: 'vslab', label: `${lbl} Vertical Slab`, cat: 'stone' });
+  def(base + '_stairs', { tex, hardness: 1.8, tool: 'pick', tier: 1, shape: 'stairs', label: `${lbl} Stairs`, cat: 'stone' });
+  def(base + '_wall', { tex, hardness: 1.8, tool: 'pick', tier: 1, shape: 'wall', label: `${lbl} Wall`, cat: 'stone' });
+  def(base + '_pillar', { tex, hardness: 1.8, tool: 'pick', tier: 1, shape: 'pillar', label: `${lbl} Pillar`, cat: 'stone' });
+  def(base + '_arch', { tex, hardness: 1.8, tool: 'pick', tier: 1, shape: 'arch', label: `${lbl} Archway`, cat: 'stone' });
+}
 
 // Plants
 def('tall_grass', { tex: 'tall_grass', shape: 'cross', hardness: 0, drop: 'seeds?', cat: 'nature' });
@@ -799,7 +1030,7 @@ def('sugar_cane', { tex: 'sugar_cane', shape: 'cross', hardness: 0, cat: 'nature
 def('snow_grass', { tex: 'snow_grass', shape: 'cross', hardness: 0, drop: null, label: 'Frost Grass', cat: 'nature' });
 
 // ---------- Items & Spawn Eggs ----------
-export const ITEM_BASE = 1024;
+export const ITEM_BASE = 8192;
 export const ITEMS = [];
 export const I = {};
 function item(name, o) {
@@ -818,6 +1049,7 @@ const TIERS = [
   ['stone', '#8a8680', 2, 4, 130],
   ['iron', '#d8d8d8', 3, 6, 250],
   ['gold', '#e8b62a', 3, 9, 80],
+  ['mithril', '#74e0ff', 4, 9, 950],
   ['adamant', '#6ff2e8', 4, 10, 1500],
 ];
 for (const [t, col, tier, speed, dur] of TIERS) {
@@ -827,10 +1059,22 @@ for (const [t, col, tier, speed, dur] of TIERS) {
   item(t + '_sword', { tool: 'sword', tier, speed: 1.5, dur, color: col, kind: 'sword', stack: 1, damage: 4 + tier * 1.5, cat: 'tools' });
 }
 
-// Mystical Weapons
-item('arcane_sword', { tool: 'sword', tier: 4, speed: 2, dur: 2000, color: '#a868ff', kind: 'sword', stack: 1, damage: 13, magic: true, label: 'Arcane Runeblade', cat: 'mystical' });
-item('frost_blade', { tool: 'sword', tier: 4, speed: 1.8, dur: 1600, color: '#78d8ff', kind: 'sword', stack: 1, damage: 12, magic: true, label: 'Frostspire Blade', cat: 'mystical' });
-item('ember_blade', { tool: 'sword', tier: 4, speed: 1.8, dur: 1600, color: '#ff7a28', kind: 'sword', stack: 1, damage: 12, magic: true, label: 'Emberfang Blade', cat: 'mystical' });
+// Mystical Weapons, Magic Staffs, Elven Bow & Relics
+item('arcane_sword', { tool: 'sword', tier: 4, speed: 2, dur: 2000, color: '#a868ff', kind: 'sword', stack: 1, damage: 13, magic: true, spell: 'starlight', label: 'Arcane Runeblade', cat: 'mystical' });
+item('frost_blade', { tool: 'sword', tier: 4, speed: 1.8, dur: 1600, color: '#78d8ff', kind: 'sword', stack: 1, damage: 12, magic: true, spell: 'frost', label: 'Frostspire Blade', cat: 'mystical' });
+item('ember_blade', { tool: 'sword', tier: 4, speed: 1.8, dur: 1600, color: '#ff7a28', kind: 'sword', stack: 1, damage: 12, magic: true, spell: 'fireball', label: 'Emberfang Blade', cat: 'mystical' });
+item('arcane_staff', { tool: 'staff', tier: 4, speed: 1.5, dur: 1200, color: '#64f4ff', kind: 'staff', stack: 1, damage: 9, magic: true, spell: 'starlight', label: 'Staff of Starlight', cat: 'mystical' });
+item('frost_staff', { tool: 'staff', tier: 4, speed: 1.5, dur: 1200, color: '#8ad8ff', kind: 'staff', stack: 1, damage: 8, magic: true, spell: 'frost', label: 'Glacier Staff', cat: 'mystical' });
+item('ember_staff', { tool: 'staff', tier: 4, speed: 1.5, dur: 1200, color: '#ff7a28', kind: 'staff', stack: 1, damage: 10, magic: true, spell: 'fireball', label: 'Dragonfire Staff', cat: 'mystical' });
+item('longbow', { tool: 'bow', tier: 3, speed: 1.4, dur: 450, color: '#9c6e3c', kind: 'bow', stack: 1, damage: 7, spell: 'arrow', label: 'Elven Longbow', cat: 'tools' });
+item('arrow', { kind: 'arrow', color: '#dcd8cc', label: 'Iron-Tipped Arrow', cat: 'tools' });
+item('recall_stone', { kind: 'orb', color: '#64f2e8', stack: 1, magic: true, recall: true, label: 'Starter Cave Recall Stone', cat: 'mystical' });
+item('mithril_ingot', { kind: 'ingot', color: '#74e0ff', cat: 'ores' });
+item('moonstone', { kind: 'gem', color: '#c8d8ff', magic: true, cat: 'mystical' });
+item('sunstone', { kind: 'gem', color: '#ffba42', magic: true, cat: 'mystical' });
+item('voidstone', { kind: 'gem', color: '#9842ff', magic: true, cat: 'mystical' });
+item('golden_apple', { kind: 'apple', color: '#f6cf46', food: 8, heal: 8, magic: true, label: 'Enchanted Golden Apple', cat: 'mystical' });
+item('cooked_fish', { kind: 'meat', color: '#8ab4d8', food: 4, label: 'Grilled River Trout', cat: 'nature' });
 
 item('stick', { kind: 'stick', color: '#8a6a46', cat: 'tools' });
 item('coal', { kind: 'lump', color: '#26221f', fuel: true, cat: 'ores' });
@@ -931,6 +1175,10 @@ function paintItem(p, d) {
     case 'axe': line(8, 26, 22, 8, woodD, 3); line(7, 25, 21, 7, wood, 2); for (let y = 4; y < 16; y++) for (let x = 18; x < 28; x++) if ((x - 18) + (y - 4) * 0.3 < 10 - Math.abs(y - 10) * 0.4) p.px(x, y, p.shade(c, (x - 18) * 4 - 20)); break;
     case 'shovel': line(8, 26, 20, 12, woodD, 3); line(7, 25, 19, 11, wood, 2); disc(23, 8, 5, c, 10); break;
     case 'sword': line(6, 26, 24, 6, dark, 4); line(6, 25, 23, 6, c, 2); line(7, 24, 22, 7, light, 1); line(5, 19, 13, 27, [120, 92, 42], 3); line(3, 28, 7, 24, woodD, 3); break;
+    case 'staff': line(6, 27, 22, 10, woodD, 3); line(6, 26, 21, 10, wood, 2); disc(23, 8, 5, c, 14); disc(22, 7, 2, [255, 255, 255], 5); line(18, 12, 26, 12, [232, 192, 68], 2); break;
+    case 'bow': line(7, 6, 7, 26, [225, 225, 220], 1); line(7, 6, 19, 10, woodD, 3); line(19, 10, 23, 16, wood, 3); line(23, 16, 19, 22, wood, 3); line(19, 22, 7, 26, woodD, 3); break;
+    case 'arrow': line(6, 26, 24, 8, wood, 2); disc(25, 7, 3, [215, 220, 230], 10); line(4, 24, 9, 24, [240, 80, 64], 2); line(8, 28, 8, 23, [240, 80, 64], 2); break;
+    case 'orb': disc(16, 16, 9, dark, 16); disc(16, 16, 7, c, 22); disc(13, 12, 3, [255, 255, 255], 8); break;
     case 'stick': line(8, 26, 24, 6, d.color === '#8a6a46' ? woodD : dark, 3); line(8, 25, 23, 6, c, 2); break;
     case 'lump': disc(16, 17, 8, c, 50); disc(12, 13, 3, light, 20); break;
     case 'ingot': for (let y = 12; y < 22; y++) for (let x = 5 + (y - 12) * 0.4; x < 27 - (y - 12) * 0.4; x++) p.px(x | 0, y, p.shade(c, y < 14 ? 42 : (y > 19 ? -40 : (p.r() - 0.5) * 10))); break;
