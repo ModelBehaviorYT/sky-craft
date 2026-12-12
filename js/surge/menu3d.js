@@ -139,10 +139,15 @@ export class SurgeMenuBackdrop {
     this.wingL.rotation.z = flap;
     this.wingR.rotation.z = -flap;
 
-    // Cinematic smooth orbiting camera framing the floating castle slightly below center so title sits cleanly above!
+    // Cinematic smooth orbiting camera framing the floating castle slightly below center (strict YXZ with zero roll!)
     const ca = t * 0.11 + 0.55;
-    camera.position.set(Math.cos(ca) * 26, 9.5 + Math.sin(t * 0.22) * 1.2, Math.sin(ca) * 26);
-    camera.lookAt(0, 3.2, 0);
+    const cx = Math.cos(ca) * 26;
+    const cy = 9.5 + Math.sin(t * 0.22) * 1.2;
+    const cz = Math.sin(ca) * 26;
+    camera.position.set(cx, cy, cz);
+    const dy = 3.2 - cy;
+    const horiz = Math.hypot(cx, cz);
+    camera.rotation.set(Math.atan2(dy, horiz), Math.atan2(cx, cz), 0, 'YXZ');
 
     // Keep mystical aurora twilight sky dome alive behind the menu!
     if (atmosphere && atmosphere.skyDome) {

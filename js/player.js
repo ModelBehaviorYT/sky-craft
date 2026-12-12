@@ -290,7 +290,7 @@ export class Player {
       bx = Math.sin(this.bob) * 0.04 * sp;
       by = Math.abs(Math.cos(this.bob)) * 0.06 * sp;
     }
-    cam.rotation.order = 'YXZ'; cam.rotation.y = this.yaw; cam.rotation.x = this.pitch; cam.rotation.z = 0;
+    cam.rotation.set(this.pitch, this.yaw, 0, 'YXZ');
     const ex = this.pos.x + Math.cos(this.yaw) * bx, ey = this.pos.y + this._eh + by, ez = this.pos.z - Math.sin(this.yaw) * bx;
     if (this.thirdPerson) {
       const d = 4.2, dx = Math.sin(this.yaw) * Math.cos(this.pitch), dy = -Math.sin(this.pitch), dz = Math.cos(this.yaw) * Math.cos(this.pitch);
