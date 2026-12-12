@@ -566,6 +566,14 @@ export const WOODS = [
   ['wisteria', '#644a6e', '#3c2a44', '#866894', '#c8a6d6', '#9866b8', '#b894c8', '#6c4e7c', '#a868d8', '#f0c6ff'],
   ['drywood', '#9a8468', '#685842', '#b8a284', '#cbb89c', null, '#bfa888', '#826e52', '#8a8654', null],
   ['bamboo', '#5c9638', '#3a6820', '#84bc54', '#d8d49c', null, '#c8c47e', '#868448', '#62a43c', null],
+  // 7 More Hytale & Fantasy Woods (32 wood types total!)
+  ['sakura', '#6e4a54', '#442a32', '#946874', '#e8c4cc', '#d48aa0', '#e0b2be', '#9c6878', '#f4a2be', '#ffd8e8'],
+  ['bramble', '#483c2e', '#2a2218', '#685844', '#867258', '#5e4c36', '#766048', '#463826', '#4a682e', '#944a42'],
+  ['burnt', '#2c282a', '#161416', '#443e42', '#524844', '#c85020', '#3a3436', '#1e1a1c', '#3c3638', '#ff7828', '#ff6820'],
+  ['crystalwood', '#5a7896', '#344c68', '#84a8c8', '#b8e4f6', '#5ae8ff', '#9cd2e8', '#54829c', '#74d8f2', '#d2ffff', '#68f2ff'],
+  ['darkwood', '#30242e', '#1a121a', '#4a3a48', '#684e5e', '#422c3c', '#543c4c', '#2e1e28', '#2c3c36', '#9864c8'],
+  ['elderwood', '#5c5244', '#383026', '#7e7260', '#b8aa90', '#8c7e62', '#a6967a', '#645844', '#4e7844', '#d8c878'],
+  ['gumboab', '#8e6c4e', '#5e442e', '#b08c6a', '#d8ba94', '#a87e52', '#cca87e', '#826444', '#7ca03a', '#e8c454'],
 ];
 
 for (const w of WOODS) {
@@ -710,6 +718,11 @@ T('crystal_base', p => crystalTex(p, '#d8d8dc', '#ffffff', '#94949c'));
 T('lantern_base', p => { p.noise('#9c9ca4', 10); p.rect(3, 3, 26, 26, '#e6e6e6', 20); p.rect(8, 8, 16, 16, '#ffffff', 10); for (let i = 0; i < 32; i += 10) p.rect(i, 0, 2, 32, '#5e5e66'); p.rect(0, 0, 32, 3, '#5e5e66'); p.rect(0, 29, 32, 3, '#5e5e66'); });
 T('planks_base', p => planks(p, '#e6e6e6', '#a4a4a4'));
 T('glazed_base', p => { p.noise('#e8e8e8', 10); p.border('#b0b0b0'); for (let i = 0; i < 16; i++) { p.px(i, i, [255, 255, 255]); p.px(31 - i, i, [255, 255, 255]); p.px(i, 31 - i, [196, 196, 196]); p.px(31 - i, 31 - i, [196, 196, 196]); } p.bevel(4, 4, 24, 24, 18, -18); });
+T('flagstone_base', p => { cobble(p, '#e4e4e4', '#8e8e8e', 7, 22); p.bevel(1, 1, 30, 30, 12, -12); });
+T('ornate_base', p => { bricks(p, '#e2e2e2', '#909090', 16, 8, 14); p.border('#ffffff', 8); p.bevel(3, 3, 26, 26, 20, -20); p.rect(12, 12, 8, 8, '#ffffff', 10); });
+T('crate_base', p => { planks(p, '#e4e4e4', '#a0a0a0'); p.border('#828282', 8); for (let i = 3; i < 29; i++) { p.px(i, i, [140, 140, 140]); p.px(i, 31 - i, [140, 140, 140]); } });
+T('mosaic_base', p => { for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) { const chk = (((x >> 2) + (y >> 2)) & 1) ? 240 : 186; const edge = (x % 4 === 0 || y % 4 === 0) ? -32 : 0; p.px(x, y, [chk + edge, chk + edge, chk + edge]); } });
+T('timber_base', p => { p.noise('#ececec', 10); p.rect(0, 0, 32, 4, '#8c8c8c', 10); p.rect(0, 28, 32, 4, '#8c8c8c', 10); p.rect(0, 0, 4, 32, '#8c8c8c', 10); p.rect(28, 0, 4, 32, '#8c8c8c', 10); for (let i = 0; i < 26; i++) for (let w = 0; w < 3; w++) p.px(3 + i + w, 3 + i, [142, 142, 142]); });
 
 // ---------- Blocks ----------
 export const B = {}; // name -> id
@@ -893,25 +906,34 @@ def('moonstone_ore', { tex: 'moonstone_ore', hardness: 3.5, tool: 'pick', tier: 
 def('sunstone_ore', { tex: 'sunstone_ore', hardness: 3.5, tool: 'pick', tier: 2, drop: 'sunstone', xp: 5, light: 10, magic: true, cat: 'ores' });
 def('voidstone_ore', { tex: 'voidstone_ore', hardness: 4.5, tool: 'pick', tier: 3, drop: 'voidstone', xp: 8, light: 8, magic: true, cat: 'ores' });
 
-// ---------- SURGE v2.0 Massive 1,100+ Block Architectural & Mystical Expansion ----------
-// 1) Full medieval architectural kit for ALL 25 Hytale + requested wood types (250+ wood blocks)
+// ---------- SURGE v3.0 Full 5,000+ Block Architectural, Medieval, Hytale & Mystical Expansion ----------
+// 1) Full medieval architectural & furniture kit for ALL 32 Hytale + requested wood types (640+ wood blocks)
 for (const w of WOODS) {
   const n = w[0], lbl = n[0].toUpperCase() + n.slice(1), plankCol = w[6];
   def(n + '_slab', { tex: n + '_planks', hardness: 2, tool: 'axe', shape: 'slab', label: `${lbl} Slab`, cat: 'woods' });
   def(n + '_vslab', { tex: n + '_planks', hardness: 2, tool: 'axe', shape: 'vslab', label: `${lbl} Vertical Slab`, cat: 'woods' });
   def(n + '_stairs', { tex: n + '_planks', hardness: 2, tool: 'axe', shape: 'stairs', label: `${lbl} Stairs`, cat: 'woods' });
   def(n + '_fence', { tex: n + '_planks', hardness: 1.5, tool: 'axe', shape: 'fence', label: `${lbl} Fence Post`, cat: 'woods' });
+  def(n + '_wall', { tex: n + '_planks', hardness: 1.8, tool: 'axe', shape: 'wall', label: `${lbl} Palisade Wall`, cat: 'woods' });
   def(n + '_pillar', { tex: [n + '_log_top', n + '_log', n + '_log_top'], hardness: 2, tool: 'axe', shape: 'pillar', label: `${lbl} Carved Pillar`, cat: 'woods' });
   def(n + '_arch', { tex: n + '_planks', hardness: 2, tool: 'axe', shape: 'arch', label: `${lbl} Archway`, cat: 'woods' });
   def(n + '_chair', { tex: n + '_planks', hardness: 1, tool: 'axe', shape: 'chair', sit: true, label: `${lbl} Chair`, cat: 'furniture' });
   def(n + '_table', { tex: n + '_planks', hardness: 1, tool: 'axe', shape: 'table', label: `${lbl} Table`, cat: 'furniture' });
+  def(n + '_throne', { tex: n + '_planks', hardness: 2, tool: 'axe', shape: 'throne', sit: true, label: `${lbl} Throne`, cat: 'furniture' });
+  def(n + '_bed', { tex: ['bed_top', n + '_planks', n + '_planks'], hardness: 1, tool: 'axe', shape: 'bed', bed: true, label: `${lbl} Bed`, cat: 'furniture' });
+  def(n + '_barrel', { tex: ['barrel_top', 'barrel_side', 'barrel_top'], tint: plankCol, hardness: 2, tool: 'axe', shape: 'barrel', container: 9, label: `${lbl} Barrel`, cat: 'furniture' });
+  def(n + '_crate', { tex: 'crate_base', tint: plankCol, hardness: 1.8, tool: 'axe', label: `${lbl} Supply Crate`, cat: 'furniture' });
+  def(n + '_bookshelf', { tex: [n + '_planks', 'bookshelf', n + '_planks'], hardness: 1.5, tool: 'axe', label: `${lbl} Bookshelf`, cat: 'furniture' });
   def(n + '_shingles', { tex: 'shingle_base', tint: plankCol, hardness: 1.8, tool: 'axe', label: `${lbl} Roof Shingles`, cat: 'woods' });
+  def(n + '_shingle_stairs', { tex: 'shingle_base', tint: plankCol, hardness: 1.8, tool: 'axe', shape: 'stairs', label: `${lbl} Roof Stairs`, cat: 'woods' });
   def(n + '_carved', { tex: 'chiseled_base', tint: plankCol, hardness: 2, tool: 'axe', label: `Carved ${lbl} Wood`, cat: 'woods' });
+  def(n + '_timber_frame', { tex: 'timber_base', tint: plankCol, hardness: 1.8, tool: 'axe', label: `${lbl} Timber Frame`, cat: 'woods' });
+  def(n + '_mosaic', { tex: 'mosaic_base', tint: plankCol, hardness: 1.8, tool: 'axe', label: `${lbl} Parquet Floor`, cat: 'woods' });
   def(n + '_door', { tex: 'door_wood', tint: plankCol, hardness: 1.8, tool: 'axe', shape: 'door', doorPair: n + '_door_open', label: `${lbl} Door`, cat: 'furniture' });
   def(n + '_door_open', { tex: 'door_wood', tint: plankCol, hardness: 1.8, tool: 'axe', shape: 'door_open', solid: false, doorPair: n + '_door', drop: n + '_door', cat: 'hidden' });
 }
 
-// 2) 18 Medieval & Fantasy Stone/Mineral Families × 15 Architectural Shapes (270+ stone blocks)
+// 2) 44 Medieval, Biome & Fantasy Stone/Mineral Families × 28 Architectural/Mystical Shapes (1,232 blocks)
 const STONE_FAMILIES = [
   ['limestone', 'Limestone', '#d8d0b8', false],
   ['basalt', 'Basalt', '#3c3e46', false],
@@ -931,6 +953,32 @@ const STONE_FAMILIES = [
   ['voidstone', 'Voidstone', '#783ec4', true],
   ['starstone', 'Starstone', '#44d8e8', true],
   ['dragonstone', 'Dragonstone', '#a62e3a', true],
+  ['jade_stone', 'Imperial Jade', '#3ca874', true],
+  ['onyx_stone', 'Black Onyx', '#26242e', false],
+  ['malachite', 'Malachite', '#249468', true],
+  ['travertine', 'Travertine', '#dcc8a6', false],
+  ['porphyry', 'Royal Porphyry', '#7a3852', false],
+  ['rhyolite', 'Rhyolite', '#b28c7c', false],
+  ['schist', 'Silver Schist', '#949aa4', false],
+  ['gneiss', 'Banded Gneiss', '#6e6a68', false],
+  ['soapstone', 'Soapstone', '#8ea09c', false],
+  ['chalkstone', 'Chalkstone', '#eae6dc', false],
+  ['flintstone', 'Dark Flintstone', '#44464c', false],
+  ['jasper', 'Red Jasper', '#a84238', false],
+  ['serpentine', 'Serpentine', '#48744e', false],
+  ['glacial_stone', 'Glacial Stone', '#9cd4f2', true],
+  ['dune_stone', 'Golden Dunestone', '#e2c278', false],
+  ['cinderstone', 'Cinderstone', '#5c362e', false],
+  ['runic_basalt', 'Runic Basalt', '#3c425c', true],
+  ['astral_marble', 'Astral Marble', '#d4d8f8', true],
+  ['gilded_marble', 'Gilded Marble', '#f0dc9c', false],
+  ['bloodstone', 'Bloodstone', '#6c222a', false],
+  ['aetherstone', 'Aetherstone', '#7cf0e4', true],
+  ['feystone', 'Feystone', '#b678e8', true],
+  ['frostbrick', 'Frostbrick', '#b4e4ff', true],
+  ['shadowstone', 'Shadowstone', '#322844', true],
+  ['bronze_stone', 'Bronze Masonry', '#a87846', false],
+  ['ironclad_stone', 'Ironclad Stone', '#7c828c', false],
 ];
 for (const [key, lbl, hex, isMag] of STONE_FAMILIES) {
   const cat = isMag ? 'mystical' : 'stone';
@@ -939,20 +987,33 @@ for (const [key, lbl, hex, isMag] of STONE_FAMILIES) {
   def(key + '_bricks', { tex: 'bricks_base', tint: hex, hardness: 2, tool: 'pick', tier: 1, magic: isMag, light: lt, label: `${lbl} Bricks`, cat });
   def(key + '_polished', { tex: 'polished_base', tint: hex, hardness: 2, tool: 'pick', tier: 1, magic: isMag, light: lt, label: `Polished ${lbl}`, cat });
   def(key + '_chiseled', { tex: 'chiseled_base', tint: hex, hardness: 2, tool: 'pick', tier: 1, magic: isMag, light: lt, label: `Chiseled ${lbl}`, cat });
+  def(key + '_ornate', { tex: 'ornate_base', tint: hex, hardness: 2, tool: 'pick', tier: 1, magic: isMag, light: lt, label: `Ornate ${lbl}`, cat });
   def(key + '_cracked', { tex: 'cracked_base', tint: hex, hardness: 1.8, tool: 'pick', tier: 1, label: `Cracked ${lbl} Bricks`, cat });
   def(key + '_mossy', { tex: 'mossy_base', tint: hex, hardness: 1.8, tool: 'pick', tier: 1, label: `Mossy ${lbl} Bricks`, cat });
   def(key + '_cobble', { tex: 'cobble_base', tint: hex, hardness: 2, tool: 'pick', tier: 1, label: `Cobbled ${lbl}`, cat });
+  def(key + '_flagstone', { tex: 'flagstone_base', tint: hex, hardness: 2, tool: 'pick', tier: 1, label: `${lbl} Flagstone`, cat });
+  def(key + '_mosaic', { tex: 'mosaic_base', tint: hex, hardness: 1.8, tool: 'pick', tier: 1, label: `${lbl} Mosaic`, cat: 'decor' });
+  def(key + '_shingles', { tex: 'shingle_base', tint: hex, hardness: 1.8, tool: 'pick', tier: 1, label: `${lbl} Roof Shingles`, cat });
   def(key + '_pillar', { tex: 'pillar_base', tint: hex, hardness: 2, tool: 'pick', tier: 1, shape: 'pillar', magic: isMag, light: lt, label: `${lbl} Pillar`, cat });
+  def(key + '_carved_pillar', { tex: 'chiseled_base', tint: hex, hardness: 2, tool: 'pick', tier: 1, shape: 'pillar', label: `Carved ${lbl} Pillar`, cat });
   def(key + '_slab', { tex: 'bricks_base', tint: hex, hardness: 1.8, tool: 'pick', tier: 1, shape: 'slab', label: `${lbl} Slab`, cat });
   def(key + '_vslab', { tex: 'bricks_base', tint: hex, hardness: 1.8, tool: 'pick', tier: 1, shape: 'vslab', label: `${lbl} Vertical Slab`, cat });
+  def(key + '_cobble_slab', { tex: 'cobble_base', tint: hex, hardness: 1.8, tool: 'pick', tier: 1, shape: 'slab', label: `${lbl} Cobble Slab`, cat });
+  def(key + '_cobble_vslab', { tex: 'cobble_base', tint: hex, hardness: 1.8, tool: 'pick', tier: 1, shape: 'vslab', label: `${lbl} Cobble Vertical Slab`, cat });
   def(key + '_stairs', { tex: 'bricks_base', tint: hex, hardness: 1.8, tool: 'pick', tier: 1, shape: 'stairs', label: `${lbl} Stairs`, cat });
+  def(key + '_cobble_stairs', { tex: 'cobble_base', tint: hex, hardness: 1.8, tool: 'pick', tier: 1, shape: 'stairs', label: `${lbl} Cobble Stairs`, cat });
   def(key + '_wall', { tex: 'cobble_base', tint: hex, hardness: 2, tool: 'pick', tier: 1, shape: 'wall', label: `${lbl} Wall`, cat });
+  def(key + '_brick_wall', { tex: 'bricks_base', tint: hex, hardness: 2, tool: 'pick', tier: 1, shape: 'wall', label: `${lbl} Brick Wall`, cat });
   def(key + '_arch', { tex: 'bricks_base', tint: hex, hardness: 2, tool: 'pick', tier: 1, shape: 'arch', label: `${lbl} Archway`, cat });
   def(key + '_rune', { tex: 'rune_base', tint: hex, hardness: 2.2, tool: 'pick', tier: 1, magic: true, light: 12, label: `Runic ${lbl}`, cat: 'mystical' });
-  def(key + '_tile', { tex: 'glazed_base', tint: hex, hardness: 1.8, tool: 'pick', tier: 1, label: `${lbl} Mosaic Tile`, cat: 'decor' });
+  def(key + '_rune_pillar', { tex: 'rune_base', tint: hex, hardness: 2.2, tool: 'pick', tier: 1, shape: 'pillar', magic: true, light: 12, label: `Runic ${lbl} Pillar`, cat: 'mystical' });
+  def(key + '_rune_vslab', { tex: 'rune_base', tint: hex, hardness: 2.2, tool: 'pick', tier: 1, shape: 'vslab', magic: true, light: 11, label: `Runic ${lbl} Vertical Slab`, cat: 'mystical' });
+  def(key + '_tile', { tex: 'glazed_base', tint: hex, hardness: 1.8, tool: 'pick', tier: 1, label: `${lbl} Glazed Tile`, cat: 'decor' });
+  def(key + '_brazier', { tex: 'brazier', tint: hex, hardness: 2, tool: 'pick', shape: 'brazier', light: 14, magic: true, station: 'fire', label: `${lbl} Brazier`, cat: 'lights' });
+  def(key + '_throne', { tex: 'ornate_base', tint: hex, hardness: 2, tool: 'pick', shape: 'throne', sit: true, label: `${lbl} Stone Throne`, cat: 'furniture' });
 }
 
-// 3) 18 Royal & Arcane Dye Colors × 16 Decor, Glass, Crystal, Roof, Tapestry & Furniture Blocks (288 blocks)
+// 3) 32 Royal & Arcane Dye Colors × 36 Decor, Glass, Crystal, Roof, Tapestry & Furniture Blocks (1,152 blocks)
 const DYE_COLORS = [
   ['crimson', 'Crimson', '#c42e38'],
   ['royal_blue', 'Royal Blue', '#2e58c8'],
@@ -972,27 +1033,292 @@ const DYE_COLORS = [
   ['frost', 'Frost', '#9ad8ff'],
   ['ember', 'Ember', '#f05424'],
   ['celestial', 'Celestial', '#b88aff'],
+  ['scarlet', 'Scarlet', '#e23a2e'],
+  ['cobalt', 'Cobalt', '#2448a8'],
+  ['jade', 'Jade', '#32b884'],
+  ['saffron', 'Saffron', '#f4c842'],
+  ['orchid', 'Orchid', '#d468d8'],
+  ['turquoise', 'Turquoise', '#2ad0c8'],
+  ['charcoal', 'Charcoal', '#42444a'],
+  ['pearl', 'Pearl', '#f4f2ee'],
+  ['coral', 'Coral', '#f07864'],
+  ['ochre', 'Ochre', '#c88c34'],
+  ['seafoam', 'Seafoam', '#7ae8c8'],
+  ['plum', 'Plum', '#6c2c64'],
+  ['olive', 'Olive', '#6e7c34'],
+  ['bronze', 'Bronze', '#a86c34'],
 ];
 for (const [key, lbl, hex] of DYE_COLORS) {
   def('dye_wool_' + key, { tex: 'wool_white', tint: hex, hardness: 0.8, label: `${lbl} Medieval Wool`, cat: 'decor' });
   def('dye_carpet_' + key, { tex: 'wool_white', tint: hex, hardness: 0.1, shape: 'carpet', solid: false, label: `${lbl} Carpet`, cat: 'decor' });
   def('dye_tapestry_' + key, { tex: 'tapestry_base', tint: hex, hardness: 0.6, shape: 'vslab', label: `${lbl} Royal Tapestry`, cat: 'decor' });
+  def('dye_banner_' + key, { tex: 'tapestry_base', tint: hex, hardness: 0.5, shape: 'fence', label: `${lbl} Pennant Banner`, cat: 'decor' });
   def('dye_glass_' + key, { tex: 'stained_base', tint: hex, hardness: 0.3, transparent: true, label: `${lbl} Leaded Glass`, cat: 'decor' });
   def('dye_crystal_' + key, { tex: 'crystal_base', tint: hex, hardness: 1, shape: 'crystal', solid: false, light: 12, magic: true, label: `${lbl} Arcane Crystal`, cat: 'mystical' });
   def('dye_crystal_block_' + key, { tex: 'crystal_base', tint: hex, hardness: 2, tool: 'pick', light: 10, magic: true, label: `${lbl} Crystal Block`, cat: 'mystical' });
   def('dye_crystal_bricks_' + key, { tex: 'bricks_base', tint: hex, hardness: 2, tool: 'pick', light: 9, magic: true, label: `${lbl} Crystal Bricks`, cat: 'mystical' });
+  def('dye_crystal_pillar_' + key, { tex: 'pillar_base', tint: hex, hardness: 2, tool: 'pick', shape: 'pillar', light: 10, magic: true, label: `${lbl} Crystal Pillar`, cat: 'mystical' });
+  def('dye_crystal_slab_' + key, { tex: 'crystal_base', tint: hex, hardness: 1.8, tool: 'pick', shape: 'slab', light: 9, magic: true, label: `${lbl} Crystal Slab`, cat: 'mystical' });
+  def('dye_crystal_vslab_' + key, { tex: 'crystal_base', tint: hex, hardness: 1.8, tool: 'pick', shape: 'vslab', light: 9, magic: true, label: `${lbl} Crystal Vertical Slab`, cat: 'mystical' });
+  def('dye_crystal_stairs_' + key, { tex: 'crystal_base', tint: hex, hardness: 1.8, tool: 'pick', shape: 'stairs', light: 9, magic: true, label: `${lbl} Crystal Stairs`, cat: 'mystical' });
   def('dye_lantern_' + key, { tex: 'lantern_base', tint: hex, hardness: 0.5, shape: 'lantern', solid: false, light: 15, magic: true, label: `${lbl} Magic Lantern`, cat: 'lights' });
-  def('dye_shingles_' + key, { tex: 'shingle_base', tint: hex, hardness: 1.5, tool: 'pick', label: `${lbl} Castle Shingles`, cat: 'decor' });
-  def('dye_rune_' + key, { tex: 'rune_base', tint: hex, hardness: 2, tool: 'pick', light: 13, magic: true, label: `${lbl} Glowing Rune`, cat: 'mystical' });
-  def('dye_planks_' + key, { tex: 'planks_base', tint: hex, hardness: 2, tool: 'axe', label: `${lbl} Painted Planks`, cat: 'woods' });
-  def('dye_glazed_' + key, { tex: 'glazed_base', tint: hex, hardness: 1.4, tool: 'pick', label: `${lbl} Glazed Tile`, cat: 'decor' });
-  def('dye_terracotta_' + key, { tex: 'stone_base', tint: hex, hardness: 1.25, tool: 'pick', label: `${lbl} Terracotta`, cat: 'decor' });
-  def('dye_bed_' + key, { tex: ['bed_top', 'planks_base', 'planks_base'], tint: hex, hardness: 1, tool: 'axe', shape: 'bed', bed: true, label: `${lbl} Bed`, cat: 'furniture' });
-  def('dye_throne_' + key, { tex: 'throne_tex', tint: hex, hardness: 2, tool: 'axe', shape: 'throne', sit: true, label: `${lbl} Throne`, cat: 'furniture' });
   def('dye_lamp_pillar_' + key, { tex: 'lantern_base', tint: hex, hardness: 1.5, shape: 'pillar', light: 14, magic: true, label: `${lbl} Glow Pillar`, cat: 'lights' });
+  def('dye_lamp_block_' + key, { tex: 'lantern_base', tint: hex, hardness: 1.2, light: 15, magic: true, label: `${lbl} Arcane Lamp`, cat: 'lights' });
+  def('dye_shingles_' + key, { tex: 'shingle_base', tint: hex, hardness: 1.5, tool: 'pick', label: `${lbl} Castle Shingles`, cat: 'decor' });
+  def('dye_shingle_slab_' + key, { tex: 'shingle_base', tint: hex, hardness: 1.5, tool: 'pick', shape: 'slab', label: `${lbl} Shingle Slab`, cat: 'decor' });
+  def('dye_shingle_stairs_' + key, { tex: 'shingle_base', tint: hex, hardness: 1.5, tool: 'pick', shape: 'stairs', label: `${lbl} Shingle Stairs`, cat: 'decor' });
+  def('dye_rune_' + key, { tex: 'rune_base', tint: hex, hardness: 2, tool: 'pick', light: 13, magic: true, label: `${lbl} Glowing Rune`, cat: 'mystical' });
+  def('dye_rune_pillar_' + key, { tex: 'rune_base', tint: hex, hardness: 2, tool: 'pick', shape: 'pillar', light: 12, magic: true, label: `${lbl} Rune Pillar`, cat: 'mystical' });
+  def('dye_rune_arch_' + key, { tex: 'rune_base', tint: hex, hardness: 2, tool: 'pick', shape: 'arch', light: 12, magic: true, label: `${lbl} Rune Archway`, cat: 'mystical' });
+  def('dye_planks_' + key, { tex: 'planks_base', tint: hex, hardness: 2, tool: 'axe', label: `${lbl} Painted Planks`, cat: 'woods' });
+  def('dye_planks_slab_' + key, { tex: 'planks_base', tint: hex, hardness: 2, tool: 'axe', shape: 'slab', label: `${lbl} Plank Slab`, cat: 'woods' });
+  def('dye_planks_vslab_' + key, { tex: 'planks_base', tint: hex, hardness: 2, tool: 'axe', shape: 'vslab', label: `${lbl} Plank Vertical Slab`, cat: 'woods' });
+  def('dye_planks_stairs_' + key, { tex: 'planks_base', tint: hex, hardness: 2, tool: 'axe', shape: 'stairs', label: `${lbl} Plank Stairs`, cat: 'woods' });
+  def('dye_glazed_' + key, { tex: 'glazed_base', tint: hex, hardness: 1.4, tool: 'pick', label: `${lbl} Glazed Tile`, cat: 'decor' });
+  def('dye_mosaic_' + key, { tex: 'mosaic_base', tint: hex, hardness: 1.4, tool: 'pick', label: `${lbl} Mosaic Floor`, cat: 'decor' });
+  def('dye_terracotta_' + key, { tex: 'stone_base', tint: hex, hardness: 1.25, tool: 'pick', label: `${lbl} Terracotta`, cat: 'decor' });
+  def('dye_terracotta_bricks_' + key, { tex: 'bricks_base', tint: hex, hardness: 1.4, tool: 'pick', label: `${lbl} Terracotta Bricks`, cat: 'decor' });
+  def('dye_terracotta_slab_' + key, { tex: 'bricks_base', tint: hex, hardness: 1.4, tool: 'pick', shape: 'slab', label: `${lbl} Terracotta Slab`, cat: 'decor' });
+  def('dye_terracotta_vslab_' + key, { tex: 'bricks_base', tint: hex, hardness: 1.4, tool: 'pick', shape: 'vslab', label: `${lbl} Terracotta Vertical Slab`, cat: 'decor' });
+  def('dye_terracotta_stairs_' + key, { tex: 'bricks_base', tint: hex, hardness: 1.4, tool: 'pick', shape: 'stairs', label: `${lbl} Terracotta Stairs`, cat: 'decor' });
+  def('dye_bed_' + key, { tex: ['bed_top', 'planks_base', 'planks_base'], tint: hex, hardness: 1, tool: 'axe', shape: 'bed', bed: true, label: `${lbl} Bed`, cat: 'furniture' });
+  def('dye_chair_' + key, { tex: 'planks_base', tint: hex, hardness: 1, tool: 'axe', shape: 'chair', sit: true, label: `${lbl} Cushioned Chair`, cat: 'furniture' });
+  def('dye_table_' + key, { tex: 'planks_base', tint: hex, hardness: 1, tool: 'axe', shape: 'table', label: `${lbl} Painted Table`, cat: 'furniture' });
+  def('dye_throne_' + key, { tex: 'throne_tex', tint: hex, hardness: 2, tool: 'axe', shape: 'throne', sit: true, label: `${lbl} Royal Throne`, cat: 'furniture' });
 }
 
-// 4) Classic Medieval Stone Variants (Walls, Pillars, Arches, Stairs, Slabs, VSlabs for core stones)
+// 4) 26 Hytale & Medieval Kingdom Architectural Sets × 36 Blocks (936 thematic realm blocks!)
+const KINGDOM_SETS = [
+  ['emerald_grove', 'Emerald Grove', '#6ca862', '#8e744e'],
+  ['howling_sands', 'Howling Sands', '#dfc07c', '#b8683a'],
+  ['borea_frost', 'Borea Frost', '#a8d8f6', '#5c7ca4'],
+  ['devastated', 'Devastated Lands', '#4a3a3c', '#d85828'],
+  ['kweebec', 'Kweebec Village', '#76a452', '#a88254'],
+  ['trork', 'Trork Fortress', '#6e6456', '#8a4834'],
+  ['feran', 'Feran Oasis', '#e4cc92', '#3aa8a0'],
+  ['outlander', 'Outlander Citadel', '#526278', '#3ce8f0'],
+  ['skywatch', 'Skywatch Keep', '#c4cedc', '#4a88e0'],
+  ['elven', 'Elven Glade', '#d8e8c8', '#78c87a'],
+  ['dwarven', 'Dwarven Forge', '#747078', '#e6a038'],
+  ['viking', 'Viking Meadhall', '#846244', '#5c7894'],
+  ['celestial', 'Celestial Observatory', '#524488', '#f0d268'],
+  ['necropolis', 'Necropolis Crypt', '#4e525c', '#58e078'],
+  ['druid', 'Druid Circle', '#5a8250', '#70f2c8'],
+  ['sun_temple', 'Sun Temple', '#e8b64c', '#d85c34'],
+  ['starlight_spire', 'Starlight Spire', '#4c74a8', '#7af4ff'],
+  ['atlantis', 'Sunken Atlantis', '#3e8c8e', '#78f0d8'],
+  ['redwood_lodge', 'Redwood Lodge', '#9c4e36', '#5a7846'],
+  ['dragon_sanctum', 'Dragon Sanctum', '#6c2a34', '#ff8a34'],
+  ['amber_palace', 'Amber Palace', '#dca23c', '#985c24'],
+  ['frostspire', 'Frostspire Abbey', '#bce4fa', '#7898e8'],
+  ['ironhold', 'Ironhold Bastion', '#6c727c', '#b4bcc8'],
+  ['wisteria_court', 'Wisteria Court', '#b88cd4', '#f2d4ff'],
+  ['shadowkeep', 'Shadowkeep', '#362e46', '#a458ff'],
+  ['dawnwatch', 'Dawnwatch Citadel', '#e8c498', '#f49062'],
+];
+const KINGDOM_PARTS = [
+  ['brick', 'Brick', 'bricks_base', 'cube', 'stone', 0, false],
+  ['ornate_brick', 'Ornate Brick', 'ornate_base', 'cube', 'stone', 0, false],
+  ['chiseled', 'Chiseled Stone', 'chiseled_base', 'cube', 'stone', 0, false],
+  ['flagstone', 'Flagstone', 'flagstone_base', 'cube', 'stone', 0, false],
+  ['cobble', 'Cobblestone', 'cobble_base', 'cube', 'stone', 0, false],
+  ['polished', 'Polished Masonry', 'polished_base', 'cube', 'stone', 0, false],
+  ['mossy', 'Mossy Masonry', 'mossy_base', 'cube', 'stone', 0, false],
+  ['cracked', 'Weathered Brick', 'cracked_base', 'cube', 'stone', 0, false],
+  ['plaster', 'Wall Plaster', 'stone_base', 'cube', 'decor', 0, false],
+  ['timber', 'Timber Frame', 'timber_base', 'cube', 'woods', 0, false],
+  ['planks', 'Planks', 'planks_base', 'cube', 'woods', 0, false],
+  ['roof', 'Roof Shingles', 'shingle_base', 'cube', 'decor', 0, false],
+  ['mosaic', 'Hall Mosaic', 'mosaic_base', 'cube', 'decor', 0, false],
+  ['tile', 'Glazed Tile', 'glazed_base', 'cube', 'decor', 0, false],
+  ['crate', 'Supply Crate', 'crate_base', 'cube', 'furniture', 0, false],
+  ['slab', 'Slab', 'bricks_base', 'slab', 'stone', 0, false],
+  ['vslab', 'Vertical Slab', 'bricks_base', 'vslab', 'stone', 0, false],
+  ['stairs', 'Stairs', 'bricks_base', 'stairs', 'stone', 0, false],
+  ['roof_stairs', 'Roof Stairs', 'shingle_base', 'stairs', 'decor', 0, false],
+  ['roof_slab', 'Roof Slab', 'shingle_base', 'slab', 'decor', 0, false],
+  ['wall', 'Battlement Wall', 'bricks_base', 'wall', 'stone', 0, false],
+  ['pillar', 'Column Pillar', 'pillar_base', 'pillar', 'stone', 0, false],
+  ['arch', 'Portal Arch', 'ornate_base', 'arch', 'stone', 0, false],
+  ['fence', 'Fence Post', 'planks_base', 'fence', 'woods', 0, false],
+  ['carpet', 'Hall Carpet', 'wool_white', 'carpet', 'decor', 0, false],
+  ['tapestry', 'Tapestry', 'tapestry_base', 'vslab', 'decor', 0, false],
+  ['glass', 'Stained Window', 'stained_base', 'cube', 'decor', 0, false],
+  ['rune', 'Arcane Rune', 'rune_base', 'cube', 'mystical', 12, true],
+  ['rune_pillar', 'Rune Pillar', 'rune_base', 'pillar', 'mystical', 12, true],
+  ['crystal', 'Shrine Crystal', 'crystal_base', 'crystal', 'mystical', 13, true],
+  ['lantern', 'Street Lantern', 'lantern_base', 'lantern', 'lights', 15, true],
+  ['brazier', 'Keep Brazier', 'brazier', 'brazier', 'lights', 14, true],
+  ['waystone', 'Waystone', 'waystone_tex', 'waystone', 'mystical', 14, true],
+  ['chair', 'Hall Chair', 'planks_base', 'chair', 'furniture', 0, false],
+  ['table', 'Banquet Table', 'planks_base', 'table', 'furniture', 0, false],
+  ['throne', 'Sovereign Throne', 'throne_tex', 'throne', 'furniture', 0, false],
+];
+for (const [kKey, kLbl, pri, acc] of KINGDOM_SETS) {
+  for (const [pKey, pLbl, tex, shape, cat, light, magic] of KINGDOM_PARTS) {
+    const useAcc = magic || pKey === 'tapestry' || pKey === 'carpet' || pKey === 'glass' || pKey === 'roof' || pKey === 'roof_stairs' || pKey === 'roof_slab' || pKey === 'throne';
+    def(`realm_${kKey}_${pKey}`, {
+      tex,
+      tint: useAcc ? acc : pri,
+      hardness: shape === 'carpet' ? 0.1 : 1.8,
+      tool: cat === 'woods' || cat === 'furniture' ? 'axe' : 'pick',
+      shape,
+      solid: shape !== 'carpet' && shape !== 'crystal' && shape !== 'lantern',
+      transparent: pKey === 'glass',
+      light,
+      magic,
+      sit: pKey === 'chair' || pKey === 'throne',
+      waystone: pKey === 'waystone',
+      station: pKey === 'brazier' ? 'fire' : undefined,
+      label: `${kLbl} ${pLbl}`,
+      cat,
+    });
+  }
+}
+
+// 5) 28 Precious Metals, Alloys, Gems & Enchanted Minerals × 24 Architectural/Decorative Blocks (672 blocks!)
+const METAL_GEMS = [
+  ['copper_m', 'Copper', '#cc7a44', false],
+  ['weathered_copper', 'Verdigris Copper', '#54a892', false],
+  ['tin', 'Tin', '#bcc2c8', false],
+  ['bronze_m', 'Bronze', '#b88242', false],
+  ['brass', 'Brass', '#dcb64c', false],
+  ['iron_m', 'Wrought Iron', '#8c929c', false],
+  ['steel', 'Tempered Steel', '#a8b0bc', false],
+  ['silver_m', 'Sterling Silver', '#e2eaf2', false],
+  ['gold_m', 'Burnished Gold', '#f4c63a', false],
+  ['electrum', 'Electrum', '#f2e07c', false],
+  ['platinum', 'Platinum', '#d8e2ec', false],
+  ['titanium', 'Titanium', '#9ca6b4', false],
+  ['cobalt_m', 'Cobalt Alloy', '#3e6ed8', true],
+  ['orichalcum', 'Orichalcum', '#e87a4a', true],
+  ['mithril_m', 'Mithril', '#72e2ff', true],
+  ['adamant_m', 'Adamantite', '#4ef2d8', true],
+  ['ruby_m', 'Ruby', '#d42246', true],
+  ['sapphire_m', 'Sapphire', '#2c62e8', true],
+  ['emerald_m', 'Emerald', '#26c462', true],
+  ['topaz', 'Topaz', '#f2b838', true],
+  ['opal', 'Arcane Opal', '#d8e4ff', true],
+  ['garnet', 'Garnet', '#981c2c', false],
+  ['peridot', 'Peridot', '#84d842', true],
+  ['aquamarine', 'Aquamarine', '#64e0e8', true],
+  ['citrine', 'Citrine', '#e8a828', true],
+  ['tourmaline', 'Tourmaline', '#d8589c', true],
+  ['moonstone_m', 'Moonstone', '#c4d8ff', true],
+  ['sunstone_m', 'Sunstone', '#ffae3c', true],
+];
+const METAL_SHAPES = [
+  ['plate', 'Plate Block', 'polished_base', 'cube', 'ores'],
+  ['brick', 'Bricks', 'bricks_base', 'cube', 'ores'],
+  ['chiseled', 'Chiseled Block', 'chiseled_base', 'cube', 'ores'],
+  ['ornate', 'Ornate Block', 'ornate_base', 'cube', 'ores'],
+  ['tile', 'Inlaid Tile', 'glazed_base', 'cube', 'decor'],
+  ['mosaic', 'Mosaic', 'mosaic_base', 'cube', 'decor'],
+  ['shingles', 'Metal Shingles', 'shingle_base', 'cube', 'decor'],
+  ['slab', 'Slab', 'polished_base', 'slab', 'ores'],
+  ['vslab', 'Vertical Slab', 'polished_base', 'vslab', 'ores'],
+  ['stairs', 'Stairs', 'bricks_base', 'stairs', 'ores'],
+  ['pillar', 'Pillar', 'pillar_base', 'pillar', 'ores'],
+  ['wall', 'Barrier Wall', 'bricks_base', 'wall', 'ores'],
+  ['arch', 'Archway', 'ornate_base', 'arch', 'ores'],
+  ['fence', 'Railing Post', 'polished_base', 'fence', 'decor'],
+  ['rune', 'Runic Plate', 'rune_base', 'cube', 'mystical'],
+  ['crystal', 'Faceted Cluster', 'crystal_base', 'crystal', 'mystical'],
+  ['lantern', 'Guild Lantern', 'lantern_base', 'lantern', 'lights'],
+  ['lamp', 'Radiant Block', 'lantern_base', 'cube', 'lights'],
+  ['brazier', 'Forge Brazier', 'brazier', 'brazier', 'lights'],
+  ['altar', 'Ritual Altar', 'ornate_base', 'altar', 'mystical'],
+  ['chair', 'Gilded Chair', 'polished_base', 'chair', 'furniture'],
+  ['table', 'Guild Table', 'polished_base', 'table', 'furniture'],
+  ['throne', 'Sovereign Throne', 'throne_tex', 'throne', 'furniture'],
+  ['crate', 'Vault Chest Block', 'crate_base', 'cube', 'furniture'],
+];
+for (const [mKey, mLbl, hex, isMag] of METAL_GEMS) {
+  for (const [sKey, sLbl, tex, shape, cat] of METAL_SHAPES) {
+    const lit = sKey === 'lantern' || sKey === 'lamp' ? 15 : sKey === 'brazier' ? 14 : (sKey === 'rune' || sKey === 'crystal' || sKey === 'altar' ? 12 : (isMag ? 8 : 0));
+    def(`metal_${mKey}_${sKey}`, {
+      tex,
+      tint: hex,
+      hardness: 2.5,
+      tool: 'pick',
+      tier: 1,
+      shape,
+      solid: shape !== 'crystal' && shape !== 'lantern',
+      light: lit,
+      magic: isMag || lit >= 10,
+      sit: sKey === 'chair' || sKey === 'throne',
+      station: sKey === 'brazier' ? 'fire' : (sKey === 'altar' ? 'bench' : undefined),
+      label: `${mLbl} ${sLbl}`,
+      cat,
+    });
+  }
+}
+
+// 6) 24 Biome Nature, Soil, Ice, Sand, Moss & Cavern Terrain Variants × 18 Blocks (432 nature/terrain blocks!)
+const NATURE_PALETTES = [
+  ['meadow', 'Meadow', '#68a444'],
+  ['autumn', 'Autumn', '#d46c2e'],
+  ['blossom', 'Blossom', '#f29eb8'],
+  ['enchanted', 'Enchanted', '#4ad8a8'],
+  ['twilight', 'Twilight', '#6858a8'],
+  ['fey', 'Feywild', '#a468dc'],
+  ['glacier', 'Glacier', '#98d8f8'],
+  ['frostbite', 'Frostbite', '#c4ecff'],
+  ['permafrost', 'Permafrost', '#7898b4'],
+  ['tundra_m', 'Tundra', '#889a64'],
+  ['savanna', 'Savanna', '#b4a24a'],
+  ['oasis', 'Oasis', '#48b26a'],
+  ['dune', 'Desert Dune', '#e6ca84'],
+  ['canyon', 'Red Canyon', '#c66840'],
+  ['badlands', 'Badlands', '#a85234'],
+  ['volcanic', 'Volcanic Ash', '#4a4448'],
+  ['swamp', 'Mire', '#4a643c'],
+  ['mushroom_n', 'Mycelium', '#8e7a8c'],
+  ['coral_n', 'Reef Coral', '#e86c74'],
+  ['kelp', 'Deep Kelp', '#3a7a5c'],
+  ['redwood_n', 'Redwood Floor', '#7a442e'],
+  ['alpine', 'Alpine Peak', '#b8c4ce'],
+  ['crystal_cavern', 'Crystal Cavern', '#54d8e8'],
+  ['void_moss', 'Void Moss', '#543284'],
+];
+const NATURE_FORMS = [
+  ['soil', 'Loam', 'dirt', 'cube', false, 0],
+  ['turf', 'Turf Block', 'grass_top', 'cube', false, 0],
+  ['moss', 'Moss Block', 'moss', 'cube', false, 0],
+  ['glow_moss', 'Glowing Moss', 'enchanted_moss', 'cube', true, 8],
+  ['gravel', 'Pebble Gravel', 'gravel', 'cube', false, 0],
+  ['sand', 'Fine Sand', 'sand', 'cube', false, 0],
+  ['clay', 'Packed Clay', 'clay', 'cube', false, 0],
+  ['stone', 'Natural Rock', 'stone_base', 'cube', false, 0],
+  ['cobble', 'River Cobble', 'cobble_base', 'cube', false, 0],
+  ['slab', 'Terrain Slab', 'stone_base', 'slab', false, 0],
+  ['vslab', 'Terrain Vertical Slab', 'stone_base', 'vslab', false, 0],
+  ['stairs', 'Terrain Steps', 'cobble_base', 'stairs', false, 0],
+  ['wall', 'Garden Wall', 'cobble_base', 'wall', false, 0],
+  ['crystal', 'Cavern Crystal', 'crystal_base', 'crystal', true, 12],
+  ['shroom', 'Cavern Glowshroom', 'glow_mushroom', 'cross', true, 9],
+  ['bloom', 'Wild Bloom', 'moonflower', 'cross', true, 7],
+  ['fern', 'Wild Fern', 'fern', 'cross', false, 0],
+  ['carpet', 'Moss Carpet', 'moss', 'carpet', false, 0],
+];
+for (const [nKey, nLbl, hex] of NATURE_PALETTES) {
+  for (const [fKey, fLbl, tex, shape, magic, light] of NATURE_FORMS) {
+    def(`nat_${nKey}_${fKey}`, {
+      tex,
+      tint: hex,
+      hardness: shape === 'cross' || shape === 'carpet' ? 0.1 : 0.7,
+      tool: shape === 'cross' ? null : (fKey === 'stone' || fKey === 'cobble' || fKey === 'slab' || fKey === 'vslab' || fKey === 'stairs' || fKey === 'wall' ? 'pick' : 'shovel'),
+      shape,
+      solid: shape !== 'cross' && shape !== 'carpet' && shape !== 'crystal',
+      magic,
+      light,
+      label: `${nLbl} ${fLbl}`,
+      cat: magic ? 'mystical' : 'nature',
+    });
+  }
+}
+
+// 7) Classic Medieval Stone Variants (Walls, Pillars, Arches, Stairs, Slabs, VSlabs for core stones)
 for (const [base, tex, lbl] of [
   ['cobble', 'cobble', 'Cobblestone'],
   ['mossy_cobble', 'mossy_cobble', 'Mossy Cobblestone'],
@@ -1030,7 +1356,7 @@ def('sugar_cane', { tex: 'sugar_cane', shape: 'cross', hardness: 0, cat: 'nature
 def('snow_grass', { tex: 'snow_grass', shape: 'cross', hardness: 0, drop: null, label: 'Frost Grass', cat: 'nature' });
 
 // ---------- Items & Spawn Eggs ----------
-export const ITEM_BASE = 8192;
+export const ITEM_BASE = 16384;
 export const ITEMS = [];
 export const I = {};
 function item(name, o) {
@@ -1149,6 +1475,20 @@ const SPAWN_EGGS = [
 ];
 for (const [sp, lbl, col, spot] of SPAWN_EGGS) {
   item('egg_' + sp, { kind: 'egg', color: col, spot, spawnSpecies: sp, label: `Spawn ${lbl}`, cat: 'eggs' });
+}
+// All 35 Individual Goblin Spawn Eggs (7 tribes x 5 roles)
+for (const [tn, col, gear] of [['Moss','#6a9a3a','#4a3a24'],['Cave','#7a8a6a','#3a3a3a'],['Frost','#8ab0c0','#d8e8f0'],['Ember','#b8603a','#ff7a28'],['Bog','#5a6a3a','#3a4a2a'],['Stone','#8a8a7a','#5a5a52'],['Shadow','#4a3a5a','#a858ff']]) {
+  for (const rn of ['Grunt', 'Archer', 'Shaman', 'Brute', 'Scout']) {
+    const sp = 'goblin_' + tn.toLowerCase() + '_' + rn.toLowerCase();
+    item('egg_' + sp, { kind: 'egg', color: col, spot: gear, spawnSpecies: sp, label: `Spawn ${tn} Goblin ${rn}`, cat: 'eggs' });
+  }
+}
+// All 38 Individual Skeleton Spawn Eggs (19 lineages x 2 roles)
+for (const [ln, bone, armor] of [['Bone','#e8e4d4','#9a9488'],['Frost','#cfe8f4','#7ab0d8'],['Desert','#e0c890','#c8a050'],['Mossy','#b8c49a','#4f7f2e'],['Ash','#6a6660','#2a2622'],['Royal','#ece4c8','#d8a020'],['Sunken','#a8c0b0','#3a6a7a'],['Crypt','#c8c0b0','#4a3a5a'],['Plague','#b0b890','#5a6a2a'],['Blood','#d8b0a8','#8a1a1a'],['Shadow','#5a5468','#1a1424'],['Iron','#d8d4cc','#8a8e94'],['Gilded','#ece0b0','#e8b62a'],['Crystal','#d8f0f8','#6ff2e8'],['Ancient','#c0b498','#7a6a4a'],['Forest','#d0d4b4','#6a4a2a'],['Swamp','#a8a888','#3e4a2a'],['Mountain','#d8d8d8','#5a5a62'],['Lava','#5a3a30','#ff5a1a']]) {
+  for (const role of ['Warrior', 'Archer']) {
+    const sp = 'skeleton_' + ln.toLowerCase() + '_' + role.toLowerCase();
+    item('egg_' + sp, { kind: 'egg', color: bone, spot: armor, spawnSpecies: sp, label: `Spawn ${ln} Skeleton ${role}`, cat: 'eggs' });
+  }
 }
 
 export function isItem(id) { return id >= ITEM_BASE; }

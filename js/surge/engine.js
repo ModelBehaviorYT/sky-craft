@@ -3,8 +3,8 @@
 // screen shake, smooth sprint/flight FOV, and performance telemetry.
 import * as THREE from 'three';
 
-export const SURGE_VERSION = '2.0.0';
-export const SURGE_CODENAME = 'Starfall Chronicles';
+export const SURGE_VERSION = '3.0.0';
+export const SURGE_CODENAME = 'Arcane Legends';
 export const MAX_DYN_LIGHTS = 8;
 
 export class SurgeEngine {

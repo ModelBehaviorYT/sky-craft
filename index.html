@@ -29,7 +29,7 @@
     <div class="ground-strip"></div>
   </div>
   <div class="menu-inner">
-    <div class="engine-crest">✦ POWERED BY <b>SURGE ENGINE</b> 2.0 ✦</div>
+    <div class="engine-crest">✦ POWERED BY <b>SURGE ENGINE</b> 3.0 ✦</div>
     <h1 class="title"><span>SKY</span><span>CRAFT</span></h1>
     <div class="subtitle">A Mystical Medieval Sandbox</div>
     <button class="daily-pill" id="btnMenuDaily">✨ Daily Realm Update · <span id="menuDailyName">Today's Theme</span></button>
@@ -50,6 +50,7 @@
       <button class="mode-btn" data-mode="creative" id="modeCreative">✨ Creative</button>
     </div>
     <div class="mode-hint" id="modeHint">10 hearts, 10 hunger, start with nothing &amp; craft your way up.</div>
+    <button class="mbtn small" id="btnWorldSkin">🛡 Hero Model: Mystic Adventurer</button>
     <button class="mbtn" id="btnContinue">Continue World</button>
     <button class="mbtn" id="btnNew">New World</button>
     <button class="mbtn mystic small" id="btnDailyWorld">✨ Play Today's Daily Seed</button>
@@ -105,7 +106,7 @@
 <div id="loading" class="screen hidden">
   <div class="panel">
     <h2>Awakening the Realm…</h2>
-    <div class="surge-load">SURGE Engine 2.0 · 32×32 Mystical Worldgen</div>
+    <div class="surge-load">SURGE Engine 3.0 · 5,400+ Blocks · 32×32 Mystical Worldgen</div>
     <div class="bar"><div id="loadBar"></div></div>
     <div id="loadTip" class="tip"></div>
   </div>
@@ -179,6 +180,11 @@
       </div>
       <div class="tabs" id="creativeTabs"></div>
       <div id="creativeGrid" class="creative-grid"></div>
+      <div class="creative-pager" id="creativePager">
+        <button class="mbtn small" id="btnCatPrev">◀ Prev</button>
+        <span id="catPageInfo">Page 1 / 1</span>
+        <button class="mbtn small" id="btnCatNext">Next ▶</button>
+      </div>
       <h3>Hotbar <small>(Click to place or Shift-click catalog items)</small></h3>
       <div id="creativeHotbar" class="grid hotrow"></div>
     </div>
@@ -206,12 +212,14 @@
 <div id="pause" class="screen hidden">
   <div class="panel">
     <h2>Paused</h2>
-    <div class="surge-load">SURGE Engine v2.0 · Starfall Chronicles</div>
+    <div class="surge-load">SURGE Engine v3.0 · Arcane Legends</div>
     <div class="pause-btns">
       <button class="mbtn" id="btnResume">Resume</button>
       <button class="mbtn mystic" id="btnSwitchMode">Switch to Creative</button>
       <button class="mbtn mystic hidden" id="btnCycleSky">🌌 Cycle Sky: Twilight</button>
       <button class="mbtn mystic hidden" id="btnCycleWeather">🌦 Weather: Clear</button>
+      <button class="mbtn mystic hidden" id="btnWarpLandmark">🧭 Warp to Landmark</button>
+      <button class="mbtn" id="btnCycleSkin">🛡 Hero Model: Adventurer</button>
       <button class="mbtn" id="btnPauseDaily">✨ Daily Realm Update</button>
       <button class="mbtn" id="btnPauseSettings">Settings</button>
       <button class="mbtn" id="btnSaveQuit">Save &amp; Quit</button>

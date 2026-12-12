@@ -188,8 +188,10 @@ export class Generator {
           if (up === 0 || dn === 0) data[i] = hash3(wx, y, wz, 4) < 0.3 ? B.blue_ice : B.packed_ice;
           else if (hash3(wx, y, wz, 8) < 0.005) data[i] = B.ice_crystal_ore;
         } else if (cur === 0 && y < h - 9) {
-          const below = data[i - CS * CS];
-          if (below === B.stone || below === B.slate || below === B.packed_ice) {
+          const below = data[i - CS * CS], above = data[i + CS * CS];
+          if (cold && (above === B.packed_ice || above === B.blue_ice) && hash3(wx, y, wz, 44) < 0.025) {
+            data[i] = B.frost_crystal; // Hanging ice cave crystal stalactite
+          } else if (below === B.stone || below === B.slate || below === B.packed_ice) {
             const ch = hash3(wx, y, wz, 41);
             if (ch < 0.006) data[i] = cold ? B.frost_crystal : (y < 20 ? B.ember_crystal : (ch < 0.003 ? B.amethyst_crystal : B.starlight_crystal));
             else if (ch < 0.011 && !cold) data[i] = B.glow_mushroom;
@@ -271,7 +273,7 @@ export class Generator {
         break;
       case BIOME.FOREST:
         if (r < 0.036) {
-          const k = r2 < 0.34 ? 'oak' : r2 < 0.50 ? 'birch' : r2 < 0.62 ? 'maple' : r2 < 0.70 ? 'ash' : r2 < 0.77 ? 'beech' : r2 < 0.83 ? 'aspen' : r2 < 0.89 ? 'wisteria' : r2 < 0.94 ? 'azure' : r2 < 0.97 ? 'windwillow' : 'amber';
+          const k = r2 < 0.28 ? 'oak' : r2 < 0.42 ? 'birch' : r2 < 0.52 ? 'maple' : r2 < 0.59 ? 'ash' : r2 < 0.65 ? 'beech' : r2 < 0.71 ? 'aspen' : r2 < 0.77 ? 'wisteria' : r2 < 0.83 ? 'sakura' : r2 < 0.88 ? 'azure' : r2 < 0.92 ? 'windwillow' : r2 < 0.96 ? 'elderwood' : 'amber';
           tree(k, r3);
         } else if (inside && r < 0.2) {
           set(x, y + 1, z, r2 < 0.7 ? B.tall_grass : r2 < 0.85 ? B.fern : r2 < 0.93 ? B.flower_white : B.moonflower, false);
@@ -279,7 +281,7 @@ export class Generator {
         break;
       case BIOME.DARK_FOREST:
         if (r < 0.06) {
-          const k = r2 < 0.45 ? 'timber' : r2 < 0.65 ? 'darkoak' : r2 < 0.78 ? 'willow' : r2 < 0.88 ? 'banyan' : r2 < 0.94 ? 'spiral' : 'poisoned';
+          const k = r2 < 0.36 ? 'timber' : r2 < 0.52 ? 'darkwood' : r2 < 0.64 ? 'darkoak' : r2 < 0.75 ? 'willow' : r2 < 0.84 ? 'banyan' : r2 < 0.90 ? 'bramble' : r2 < 0.95 ? 'spiral' : 'poisoned';
           tree(k, r3);
         } else if (inside && r < 0.16) {
           set(x, y + 1, z, r2 < 0.44 ? B.fern : r2 < 0.64 ? B.mushroom_red : r2 < 0.82 ? B.mushroom_brown : B.glow_mushroom, false);
@@ -288,25 +290,28 @@ export class Generator {
       case BIOME.REDWOOD:
         if (r < 0.006) tree('redwood_giant', r3);
         else if (r < 0.018) tree('redwood', r3);
-        else if (r < 0.027) tree(r2 < 0.6 ? 'spruce' : 'fir', r3);
+        else if (r < 0.027) tree(r2 < 0.55 ? 'spruce' : r2 < 0.85 ? 'fir' : 'elderwood', r3);
         else if (inside && r < 0.19) set(x, y + 1, z, r2 < 0.65 ? B.fern : r2 < 0.9 ? B.tall_grass : B.glow_mushroom, false);
         break;
       case BIOME.TUNDRA:
-        if (r < 0.008) tree(r2 < 0.75 ? 'spruce' : 'sallow', r3);
+        if (r < 0.008) tree(r2 < 0.68 ? 'spruce' : r2 < 0.88 ? 'sallow' : 'crystalwood', r3);
         else if (inside && r < 0.12) set(x, y + 1, z, B.snow_grass, false);
         break;
       case BIOME.SNOW:
-        if (r < 0.0065) tree(r2 < 0.8 ? 'spruce_snow' : 'fir', r3);
+        if (r < 0.0065) tree(r2 < 0.7 ? 'spruce_snow' : r2 < 0.9 ? 'fir' : 'crystalwood', r3);
         else if (inside && r < 0.032) set(x, y + 1, z, r2 < 0.8 ? B.flower_white : B.frost_crystal, false);
         break;
       case BIOME.MOUNTAINS:
-        if (y < SEA + 42 && r < 0.012) tree(r2 < 0.45 ? 'spruce' : r2 < 0.75 ? 'cedar' : r2 < 0.9 ? 'fir' : 'petrified', r3);
+        if (y < SEA + 42 && r < 0.012) tree(r2 < 0.4 ? 'spruce' : r2 < 0.68 ? 'cedar' : r2 < 0.84 ? 'fir' : r2 < 0.93 ? 'petrified' : 'burnt', r3);
         else if (inside && y < SEA + 40 && r < 0.08) set(x, y + 1, z, B.tall_grass, false);
         break;
       case BIOME.DESERT:
-        if (inside && r < 0.006) { const hh = 1 + ((r2 * 3) | 0); for (let i = 1; i <= hh; i++) set(x, y + i, z, B.cactus); }
-        else if (inside && r < 0.012) set(x, y + 1, z, B.dead_bush, false);
-        else if (r > 0.999) tree(r2 < 0.6 ? 'palm' : 'drywood', r3);
+        if (inside && r < 0.0065) {
+          const hh = 2 + ((r2 * 4) | 0);
+          for (let i = 1; i <= hh; i++) set(x, y + i, z, B.cactus);
+          if (hh >= 4 && r3 < 0.55) { set(x + 1, y + 3, z, B.cactus); set(x + 1, y + 4, z, B.cactus); }
+        } else if (inside && r < 0.012) set(x, y + 1, z, B.dead_bush, false);
+        else if (r > 0.9985) tree(r2 < 0.5 ? 'palm' : r2 < 0.8 ? 'drywood' : 'gumboab', r3);
         break;
       case BIOME.BEACH:
         if (r < 0.005) tree(r2 < 0.65 ? 'palm' : r2 < 0.85 ? 'bamboo' : 'jungle', r3);
@@ -372,6 +377,13 @@ const TREES = {
   fir(x, y, z, set, r) { const h = 9 + (r * 5 | 0); trunk(set, x, y, z, h, B.fir_log); cone(set, x, y + 2, z, h - 1, 3, B.fir_leaves); },
   petrified(x, y, z, set, r) { const h = 5 + (r * 4 | 0); trunk(set, x, y, z, h, B.petrified_log); set(x + 1, y + h - 2, z, B.petrified_log); set(x - 1, y + h - 1, z, B.petrified_log); },
   drywood(x, y, z, set, r) { const h = 4 + (r * 3 | 0); trunk(set, x, y, z, h, B.drywood_log); blob(set, x, y + h, z, 2, 1, 2, B.drywood_leaves); },
+  sakura(x, y, z, set, r) { const h = 6 + (r * 3 | 0); trunk(set, x, y, z, h, B.sakura_log); blob(set, x, y + h, z, 4, 2, 4, B.sakura_leaves); },
+  bramble(x, y, z, set, r) { const h = 5 + (r * 3 | 0); trunk(set, x, y, z, h, B.bramble_log); blob(set, x, y + h, z, 3, 2, 3, B.bramble_leaves); },
+  burnt(x, y, z, set, r) { const h = 6 + (r * 4 | 0); trunk(set, x, y, z, h, B.burnt_log); set(x + 1, y + h - 2, z, B.burnt_log); set(x - 1, y + h - 1, z, B.burnt_leaves, false); },
+  crystalwood(x, y, z, set, r) { const h = 7 + (r * 3 | 0); trunk(set, x, y, z, h, B.crystalwood_log); blob(set, x, y + h, z, 3, 2, 3, B.crystalwood_leaves); set(x, y + h + 2, z, B.frost_crystal, false); },
+  darkwood(x, y, z, set, r) { const h = 7 + (r * 4 | 0); for (const [a, b] of [[0, 0], [1, 0], [0, 1], [1, 1]]) trunk(set, x + a, y, z + b, h, B.darkwood_log); blob(set, x, y + h, z, 4, 3, 4, B.darkwood_leaves); },
+  elderwood(x, y, z, set, r) { const h = 9 + (r * 4 | 0); trunk(set, x, y, z, h, B.elderwood_log); blob(set, x, y + h, z, 4, 3, 4, B.elderwood_leaves); },
+  gumboab(x, y, z, set, r) { const h = 6 + (r * 3 | 0); for (const [a, b] of [[0, 0], [1, 0], [0, 1], [1, 1]]) trunk(set, x + a, y, z + b, h, B.gumboab_log); blob(set, x, y + h + 1, z, 4, 1, 4, B.gumboab_leaves); },
   jungle(x, y, z, set, r) { const h = 8 + (r * 5 | 0); trunk(set, x, y, z, h, B.jungle_log); blob(set, x, y + h, z, 4, 2, 4, B.jungle_leaves); },
   bamboo(x, y, z, set, r) { const h = 6 + (r * 6 | 0); trunk(set, x, y, z, h, B.bamboo_log); set(x, y + h, z, B.bamboo_leaves, false); set(x + 1, y + h - 1, z, B.bamboo_leaves, false); set(x - 1, y + h - 1, z, B.bamboo_leaves, false); },
   timber(x, y, z, set, r) {

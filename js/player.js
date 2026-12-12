@@ -174,6 +174,8 @@ export class Player {
     else if (inp.sprint) this.sprinting = true;
 
     const inWater = this.inLiquid(world, B.water), inLava = this.inLiquid(world, B.lava);
+    if (inWater && !this._wasInWater) sfx('splash');
+    this._wasInWater = inWater;
     const headWater = world.getBlock(Math.floor(this.pos.x), Math.floor(this.pos.y + 1.6), Math.floor(this.pos.z)) === B.water;
 
     const sy = Math.sin(this.yaw), cy = Math.cos(this.yaw);
@@ -573,44 +575,88 @@ export class Player {
   }
 }
 
-// ---------- 3D Redesigned Mystic Adventurer Player Avatar ----------
-export function buildAvatar() {
+// ---------- 3D Redesigned Player Models (6 Selectable Medieval & Mystical Skins!) ----------
+export const PLAYER_SKINS = [
+  { id: 'adventurer', name: 'Mystic Adventurer', skin: '#e0b28a', shirt: '#36786a', pants: '#5c4a3a', hair: '#6e4628', cape: '#a42e48', trim: '#f0c84a', glow: '#76f6ff', helm: 'hood' },
+  { id: 'archmage', name: 'Arcane Archmage', skin: '#e2b894', shirt: '#3e2c7c', pants: '#2a2254', hair: '#d8d4e8', cape: '#5c38a8', trim: '#70f2ff', glow: '#a878ff', helm: 'wizard' },
+  { id: 'knight', name: 'Royal Knight', skin: '#dfb28c', shirt: '#9ea8b8', pants: '#687282', hair: '#5a3a20', cape: '#2a4ea4', trim: '#f2c844', glow: '#ffe478', helm: 'knight' },
+  { id: 'ranger', name: 'Forest Ranger', skin: '#d8a67e', shirt: '#2f5e36', pants: '#4a3a28', hair: '#4a321c', cape: '#284c2e', trim: '#b8944a', glow: '#64ff98', helm: 'cowl' },
+  { id: 'warden', name: 'Frost Warden', skin: '#d8c4b8', shirt: '#4a88b8', pants: '#34587c', hair: '#e4f2ff', cape: '#3a74c4', trim: '#b8f0ff', glow: '#8cf4ff', helm: 'horns' },
+  { id: 'slayer', name: 'Dragon Slayer', skin: '#d4a078', shirt: '#342834', pants: '#241c24', hair: '#2a1a18', cape: '#b83228', trim: '#f4a432', glow: '#ff8a28', helm: 'dragon' },
+];
+
+export function buildAvatar(skinId = 'adventurer') {
+  const sk = PLAYER_SKINS.find(s => s.id === skinId) || PLAYER_SKINS[0];
   const p = bipedParts({
-    skin: '#e0b28a',
-    shirt: '#36786a',
-    pants: '#5c4a3a',
-    arms: '#36786a',
-    hands: '#e0b28a',
+    skin: sk.skin,
+    shirt: sk.shirt,
+    pants: sk.pants,
+    arms: sk.shirt,
+    hands: sk.skin,
     eye: '#fff',
-    pupil: '#38a8e8',
+    pupil: sk.glow,
   });
   p.push(
-    // Layered hair & adventurer hood trim
-    { s: [0.52, 0.15, 0.52], at: [0, 0.44, 0], c: '#6e4628', parent: 'head' },
-    { s: [0.52, 0.32, 0.12], at: [0, 0.3, -0.22], c: '#6e4628', parent: 'head' },
-    { s: [0.54, 0.12, 0.54], at: [0, 0.04, -0.02], c: '#862e48', parent: 'head' },
+    // Hair & collar
+    { s: [0.52, 0.15, 0.52], at: [0, 0.44, 0], c: sk.hair, parent: 'head' },
+    { s: [0.52, 0.32, 0.12], at: [0, 0.3, -0.22], c: sk.hair, parent: 'head' },
+    { s: [0.54, 0.12, 0.54], at: [0, 0.04, -0.02], c: sk.cape, parent: 'head' },
     // Armored shoulder pauldrons & arcane chest emblem
-    { s: [0.28, 0.14, 0.3], at: [0.02, -0.02, 0], c: '#a2aab8', metal: true, parent: 'armL' },
-    { s: [0.28, 0.14, 0.3], at: [-0.02, -0.02, 0], c: '#a2aab8', metal: true, parent: 'armR' },
-    { s: [0.16, 0.18, 0.04], at: [0, 1.24, 0.14], c: '#6ef2ff', e: '#38c8ff' },
-    // Leather belt + gold rune buckle
-    { s: [0.54, 0.09, 0.3], at: [0, 0.94, 0], c: '#624228' },
-    { s: [0.12, 0.1, 0.04], at: [0, 0.94, 0.16], c: '#f2ca44', metal: true },
+    { s: [0.3, 0.15, 0.32], at: [0.03, -0.02, 0], c: sk.id === 'knight' || sk.id === 'slayer' ? sk.trim : '#a2aab8', metal: true, parent: 'armL' },
+    { s: [0.3, 0.15, 0.32], at: [-0.03, -0.02, 0], c: sk.id === 'knight' || sk.id === 'slayer' ? sk.trim : '#a2aab8', metal: true, parent: 'armR' },
+    { s: [0.16, 0.18, 0.04], at: [0, 1.24, 0.14], c: sk.glow, e: sk.glow },
+    // Belt + buckle
+    { s: [0.54, 0.09, 0.3], at: [0, 0.94, 0], c: '#5c3e26' },
+    { s: [0.12, 0.1, 0.04], at: [0, 0.94, 0.16], c: sk.trim, metal: true },
     // Gauntlets & boots
-    { s: [0.24, 0.16, 0.24], at: [0, -0.46, 0], c: '#745840', parent: 'armL' },
-    { s: [0.24, 0.16, 0.24], at: [0, -0.46, 0], c: '#745840', parent: 'armR' },
-    { s: [0.27, 0.18, 0.3], at: [0, -0.68, 0.02], c: '#4c3624', parent: 'legL' },
-    { s: [0.27, 0.18, 0.3], at: [0, -0.68, 0.02], c: '#4c3624', parent: 'legR' },
-    // Animated flowing crimson-and-gold mystic cape with glowing arcane rune sigil
-    { n: 'cape', s: [0.56, 0.78, 0.05], at: [0, 1.48, -0.15], off: [0, -0.38, -0.02], c: '#a42e48' },
-    { s: [0.16, 0.26, 0.03], at: [0, -0.34, -0.04], c: '#76f6ff', e: '#3ce2ff', parent: 'cape' },
-    { s: [0.58, 0.08, 0.06], at: [0, -0.74, -0.02], c: '#f0c84a', metal: true, parent: 'cape' },
+    { s: [0.24, 0.16, 0.24], at: [0, -0.46, 0], c: '#6e523a', parent: 'armL' },
+    { s: [0.24, 0.16, 0.24], at: [0, -0.46, 0], c: '#6e523a', parent: 'armR' },
+    { s: [0.27, 0.18, 0.3], at: [0, -0.68, 0.02], c: '#443020', parent: 'legL' },
+    { s: [0.27, 0.18, 0.3], at: [0, -0.68, 0.02], c: '#443020', parent: 'legR' },
+    // Animated flowing cape with glowing back crest & metallic hem
+    { n: 'cape', s: [0.56, 0.78, 0.05], at: [0, 1.48, -0.15], off: [0, -0.38, -0.02], c: sk.cape },
+    { s: [0.16, 0.26, 0.03], at: [0, -0.34, -0.04], c: sk.glow, e: sk.glow, parent: 'cape' },
+    { s: [0.58, 0.08, 0.06], at: [0, -0.74, -0.02], c: sk.trim, metal: true, parent: 'cape' },
   );
+  // Signature 3D headgear per skin
+  if (sk.helm === 'wizard') {
+    p.push(
+      { s: [0.78, 0.07, 0.78], at: [0, 0.48, 0], c: sk.cape, parent: 'head' },
+      { s: [0.48, 0.24, 0.48], at: [0, 0.62, 0], c: sk.cape, parent: 'head' },
+      { s: [0.3, 0.26, 0.3], at: [0, 0.84, -0.04], c: sk.cape, parent: 'head' },
+      { s: [0.5, 0.06, 0.5], at: [0, 0.54, 0], c: sk.trim, e: sk.glow, parent: 'head' },
+    );
+  } else if (sk.helm === 'knight') {
+    p.push(
+      { s: [0.56, 0.54, 0.56], at: [0, 0.25, 0], c: '#adb6c4', metal: true, parent: 'head' },
+      { s: [0.12, 0.28, 0.42], at: [0, 0.62, -0.06], c: '#d82e34', parent: 'head' },
+      { s: [0.46, 0.08, 0.06], at: [0, 0.26, 0.29], c: '#1a1e26', parent: 'head' },
+    );
+  } else if (sk.helm === 'horns') {
+    p.push(
+      { s: [0.54, 0.14, 0.54], at: [0, 0.46, 0], c: sk.trim, metal: true, parent: 'head' },
+      { s: [0.1, 0.32, 0.1], at: [0.28, 0.6, 0], rot: [0, 0, -0.35], c: sk.glow, e: sk.glow, parent: 'head' },
+      { s: [0.1, 0.32, 0.1], at: [-0.28, 0.6, 0], rot: [0, 0, 0.35], c: sk.glow, e: sk.glow, parent: 'head' },
+    );
+  } else if (sk.helm === 'dragon') {
+    p.push(
+      { s: [0.56, 0.26, 0.56], at: [0, 0.42, 0], c: '#2a2028', metal: true, parent: 'head' },
+      { s: [0.1, 0.38, 0.12], at: [0.26, 0.58, -0.1], rot: [-0.4, 0, -0.25], c: sk.trim, e: sk.glow, parent: 'head' },
+      { s: [0.1, 0.38, 0.12], at: [-0.26, 0.58, -0.1], rot: [-0.4, 0, 0.25], c: sk.trim, e: sk.glow, parent: 'head' },
+    );
+  } else if (sk.helm === 'cowl') {
+    p.push(
+      { s: [0.56, 0.54, 0.36], at: [0, 0.26, -0.12], c: sk.cape, parent: 'head' },
+      { s: [0.16, 0.54, 0.14], at: [0.2, 1.22, -0.22], rot: [0, 0, 0.35], c: '#7a5430' }, // Back quiver
+    );
+  }
   const av = buildModel(p, 0.36);
-  // Third-person held item mount on right hand
+  // Heroic outward-mounted 3rd-person weapon/staff hand so held gear is clearly visible from behind
   const held = new THREE.Group();
-  held.position.set(0, -0.62, 0.16);
+  held.position.set(-0.22, -0.52, 0.18);
+  held.rotation.set(0.35, 0, -0.35);
   av.map.armR.add(held);
   av.heldMount = held;
+  av.skin = sk;
   return av;
 }

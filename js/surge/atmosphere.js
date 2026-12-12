@@ -441,6 +441,7 @@ export class SurgeAtmosphere {
       u.uTime.value = t;
       u.uLeafWave.value = s.leafSway ? 1.0 : 0.0;
       u.uWaterWave.value = s.waterWaves ? 1.0 : 0.0;
+      if (u.uSunDir) u.uSunDir.value.copy(su.uSunDir.value);
     }
 
     // Update 3-point entity lights

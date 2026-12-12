@@ -147,7 +147,7 @@ function house(set, x, z, w, d, style, rnd, kind) {
     set(xx, yy, zz, id);
   }
   const dx = x + (w >> 1);
-  set(dx, y, z, 0); set(dx, y + 1, z, 0);
+  set(dx, y, z, B.oak_door); set(dx, y + 1, z, 0);
   set(dx - 1, y + 2, z - 1, rnd() < 0.35 ? B.arcane_lantern : B.lantern);
   const half = Math.ceil(d / 2) + 1;
   for (let i = 0; i < half; i++) {
@@ -157,8 +157,8 @@ function house(set, x, z, w, d, style, rnd, kind) {
   for (let i = 0; i < half - 1; i++) for (let zz = z + i; zz <= z + d - 1 - i; zz++) { set(x, y + wallH + i, zz, W); set(x + w - 1, y + wallH + i, zz, W); }
   set(x + 1, y, z + d - 2, B.barrel);
   if (rnd() < 0.65) set(x + w - 2, y, z + d - 2, B.chest);
-  if (rnd() < 0.5) { set(x + 1, y, z + 1, B.table); set(x + 2, y, z + 1, B.chair); }
-  if (rnd() < 0.35) set(x + w - 2, y, z + 1, rnd() < 0.4 ? B.cauldron : B.crafting_bench);
+  if (rnd() < 0.55) { set(x + 1, y, z + 1, B.table); set(x + 2, y, z + 1, B.chair); }
+  if (rnd() < 0.45) set(x + w - 2, y, z + 1, rnd() < 0.35 ? B.cauldron : rnd() < 0.7 ? B.oak_bed : B.crafting_bench);
   set(x + (w >> 1), y + wallH - 1, z + (d >> 1), B.lantern);
   if (accent && rnd() < 0.7) set(x + w, y, z + 1, decorBlock(accent));
   return { x: dx, y, z: z + 1 };
@@ -345,7 +345,9 @@ const BUILDERS = {
     }
     for (let yy = y; yy < y + 3; yy++) set(s.x, yy, s.z - K, 0);
     for (let z = s.z - 4; z <= s.z + 4; z++) set(s.x, y, z, B.red_carpet);
-    set(s.x, y, s.z + 5, B.gold_block); set(s.x, y + 1, s.z + 5, isArcane ? B.spell_altar : B.chair);
+    set(s.x, y, s.z + 5, B.gold_block); set(s.x, y + 1, s.z + 5, isArcane ? B.spell_altar : B.royal_throne);
+    set(s.x - 2, y, s.z + 5, B.brazier); set(s.x + 2, y, s.z + 5, B.brazier);
+    set(s.x, y, s.z - 5, B.waystone);
     set(s.x - 4, y, s.z + 4, B.chest); set(s.x + 4, y, s.z + 4, B.chest);
     set(s.x - 4, y, s.z - 4, B.barrel); set(s.x + 4, y, s.z - 4, B.barrel);
     for (const [a, b] of [[-3, -3], [3, -3], [-3, 3], [3, 3]]) set(s.x + a, y + 5, s.z + b, LAMP);
@@ -381,7 +383,9 @@ const BUILDERS = {
     for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) spire(s.x + a * R, s.z + b * R, 24 + Math.floor(rnd() * 6), 3.5);
     spire(s.x, s.z + 3, 38, 6);
     for (let yy = y; yy < y + 4; yy++) for (let i = -1; i <= 1; i++) set(s.x + i, yy, s.z - 3, 0);
-    set(s.x, y, s.z + 3, B.chest); set(s.x + 2, y, s.z + 3, B.chest);
+    set(s.x, y, s.z + 5, B.dye_throne_frost);
+    set(s.x - 2, y, s.z + 5, B.frost_crystal); set(s.x + 2, y, s.z + 5, B.frost_crystal);
+    set(s.x, y, s.z + 2, B.chest); set(s.x + 2, y, s.z + 2, B.chest);
     set(s.x, y + 8, s.z + 3, B.arcane_lantern);
     for (let k = 0; k < 14; k++) {
       const a = rnd() * 6.28, d = 4 + rnd() * 9;
@@ -443,13 +447,16 @@ const BUILDERS = {
       for (let x = -6 - spread; x <= 5 + spread; x++) P(x, y, zb, B.wool_red);
     }
     for (let z = -9; z <= -5; z++) for (let x = -8; x <= 7; x++) P(x, 0, z, B.wool_red);
-    for (const [a, b] of [[-9, 9], [8, 9]]) { S(a, 3, b, B.rune_pillar); S(a, 4, b, B.brazier); }
+    for (const [a, b] of [[-9, 9], [8, 9], [-9, -8], [8, -8]]) { S(a, 3, b, B.rune_pillar); S(a, 4, b, B.brazier); }
     S(0, 3, 11, B.chest);
+    S(-2, 3, 11, B.waystone);
+    S(2, 3, 11, B.open_grimoire);
   },
 
   arcane_shrine(s, set, rnd) {
-    // Mystical floating rune-island shrine above forests & plains!
-    const y0 = G.column(s.x, s.z).h + 15;
+    // Mystical floating rune-island shrine above forests & plains with cascading sky-waterfall!
+    const groundY = G.column(s.x, s.z).h;
+    const y0 = groundY + 15;
     for (let dy = -3; dy <= 0; dy++) {
       const rr = 6 + dy * 1.4;
       for (let dz = -6; dz <= 6; dz++) for (let dx = -6; dx <= 6; dx++) {
@@ -458,10 +465,12 @@ const BUILDERS = {
         }
       }
     }
+    // Cascading sky waterfall pouring from the island rim!
+    for (let wy = groundY + 1; wy <= y0; wy++) set(s.x + 5, wy, s.z, B.water);
     // Underside hanging crystal spike
     set(s.x, y0 - 4, s.z, B.amethyst_block);
     set(s.x, y0 - 5, s.z, B.starlight_crystal);
-    // 4 Runic pillars + glowing crystals + central Spell Altar & Treasure Chest
+    // 4 Runic pillars + glowing crystals + central Spell Altar, Waystone & Treasure Chest
     for (const [dx, dz] of [[-4, -4], [4, -4], [-4, 4], [4, 4]]) {
       for (let k = 1; k <= 4; k++) set(s.x + dx, y0 + k, s.z + dz, k === 2 ? B.rune_pillar : B.marble_pillar);
       set(s.x + dx, y0 + 5, s.z + dz, B.amethyst_crystal);
@@ -470,7 +479,7 @@ const BUILDERS = {
     set(s.x, y0 + 1, s.z - 2, B.chest);
     set(s.x + 2, y0 + 1, s.z, B.arcane_lantern);
     set(s.x - 2, y0 + 1, s.z, B.arcane_lantern);
-    set(s.x, y0 + 1, s.z + 2, B.starlight_crystal);
+    set(s.x, y0 + 1, s.z + 2, B.waystone);
   },
 
   shipwreck(s, set, rnd) {

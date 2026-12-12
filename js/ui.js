@@ -43,6 +43,8 @@ export class UI {
     this.cursor = null; this.container = null; this.containerPos = null;
     this.creativeCat = 'all';
     this.creativeQuery = '';
+    this.creativePage = 0;
+    this._allCatalog = [...BLOCKS.filter(b => b.id !== 0 && b.cat !== 'hidden'), ...ITEMS];
     this.buildHotbar();
     this.hearts = $('hearts'); this.hunger = $('hunger');
     this.hearts.innerHTML = ''; this.hunger.innerHTML = '';
@@ -53,8 +55,11 @@ export class UI {
     this.toastT = 0; this.nameT = 0;
     const search = $('creativeSearch');
     if (search) {
-      search.oninput = () => { this.creativeQuery = search.value.trim().toLowerCase(); this.renderCreativeCatalog(); };
+      search.oninput = () => { this.creativeQuery = search.value.trim().toLowerCase(); this.creativePage = 0; this.renderCreativeCatalog(); };
     }
+    const prev = $('btnCatPrev'), next = $('btnCatNext');
+    if (prev) prev.onclick = () => { if (this.creativePage > 0) { this.creativePage--; sfx('click'); this.renderCreativeCatalog(); } };
+    if (next) next.onclick = () => { this.creativePage++; sfx('click'); this.renderCreativeCatalog(); };
     const clr = $('btnClearHotbar');
     if (clr) {
       clr.onclick = () => {
@@ -139,6 +144,8 @@ export class UI {
     if (sky) sky.classList.toggle('hidden', !creative);
     const wth = $('btnCycleWeather');
     if (wth) wth.classList.toggle('hidden', !creative);
+    const wrp = $('btnWarpLandmark');
+    if (wrp) wrp.classList.toggle('hidden', !creative);
     const fb = $('flyBtn'), fdb = $('flyDownBtn');
     if (fb) { fb.classList.toggle('hidden', !creative); fb.classList.toggle('on', p.flying); }
     if (fdb) fdb.classList.toggle('hidden', !(creative && p.flying));
@@ -270,26 +277,34 @@ export class UI {
       const b = document.createElement('button');
       b.textContent = label;
       if (id === this.creativeCat) b.className = 'on';
-      b.onclick = () => { this.creativeCat = id; sfx('click'); this.renderCreativeTabs(); this.renderCreativeCatalog(); };
+      b.onclick = () => { this.creativeCat = id; this.creativePage = 0; sfx('click'); this.renderCreativeTabs(); this.renderCreativeCatalog(); };
       wrap.appendChild(b);
     }
   }
 
-  renderCreativeCatalog(showAll = false) {
+  renderCreativeCatalog() {
     const grid = $('creativeGrid'); grid.innerHTML = '';
-    const allEntries = [
-      ...BLOCKS.filter(b => b.id !== 0 && b.cat !== 'hidden'),
-      ...ITEMS,
-    ];
-    const filtered = allEntries.filter(d => {
+    const PAGE_SIZE = 144;
+    const filtered = this._allCatalog.filter(d => {
       if (this.creativeCat !== 'all' && d.cat !== this.creativeCat) return false;
       if (this.creativeQuery && !d.label.toLowerCase().includes(this.creativeQuery) && !d.name.toLowerCase().includes(this.creativeQuery)) return false;
       return true;
     });
+    const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+    if (this.creativePage >= totalPages) this.creativePage = totalPages - 1;
+    if (this.creativePage < 0) this.creativePage = 0;
+    const start = this.creativePage * PAGE_SIZE;
+    const end = Math.min(filtered.length, start + PAGE_SIZE);
+
     const cnt = $('creativeCount');
-    if (cnt) cnt.textContent = `(${filtered.length} items)`;
-    const cap = (!showAll && !this.creativeQuery && this.creativeCat === 'all' && filtered.length > 320) ? 320 : filtered.length;
-    for (let idx = 0; idx < cap; idx++) {
+    if (cnt) cnt.textContent = `(${filtered.length.toLocaleString()} items)`;
+    const pInfo = $('catPageInfo'), pPrev = $('btnCatPrev'), pNext = $('btnCatNext');
+    if (pInfo) pInfo.textContent = `Page ${this.creativePage + 1} / ${totalPages} (${start + 1}–${end})`;
+    if (pPrev) { pPrev.disabled = this.creativePage === 0; pPrev.style.opacity = pPrev.disabled ? '0.45' : '1'; }
+    if (pNext) { pNext.disabled = this.creativePage >= totalPages - 1; pNext.style.opacity = pNext.disabled ? '0.45' : '1'; }
+
+    const frag = document.createDocumentFragment();
+    for (let idx = start; idx < end; idx++) {
       const d = filtered[idx];
       const el = document.createElement('div');
       el.className = 'slot';
@@ -313,16 +328,10 @@ export class UI {
       };
       el.oncontextmenu = e => e.preventDefault();
       el.ontouchstart = (e) => { e.preventDefault(); sendToHotbar(); };
-      grid.appendChild(el);
+      frag.appendChild(el);
     }
-    if (cap < filtered.length) {
-      const more = document.createElement('button');
-      more.className = 'mbtn small';
-      more.style.gridColumn = '1 / -1';
-      more.textContent = `Show All ${filtered.length} Items (or pick a tab / search)`;
-      more.onclick = () => this.renderCreativeCatalog(true);
-      grid.appendChild(more);
-    }
+    grid.appendChild(frag);
+    grid.scrollTop = 0;
   }
 
   renderCreativeHotbar() {

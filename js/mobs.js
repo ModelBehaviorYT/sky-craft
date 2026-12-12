@@ -814,7 +814,7 @@ export class MobManager {
             m.targetYaw = Math.random() * Math.PI * 2;
             if (m.home && (m.villageName || sp.boss || sp.id.startsWith('goblin')) && Math.hypot(m.pos.x - m.home.x, m.pos.z - m.home.z) > (m.villageName ? 24 : 14))
               m.targetYaw = Math.atan2(m.home.x - m.pos.x, m.home.z - m.pos.z);
-            if (Math.random() < 0.15) this.voice(m, dist);
+            if (Math.random() < 0.07) this.voice(m, dist);
           }
           if (m.state === 'walk') { moveX = Math.sin(m.yaw); moveZ = Math.cos(m.yaw); speed *= 0.45; }
         }
@@ -861,18 +861,19 @@ export class MobManager {
       }
       m.group.position.set(m.pos.x, m.pos.y, m.pos.z);
       m.group.rotation.y = m.yaw;
-      this.animate(m, dt, t, Math.hypot(m.vel.x, m.vel.z), hostileNow && sees);
+      this.animate(m, dt, t, Math.hypot(m.vel.x, m.vel.z), hostileNow && sees, player, dist);
     }
     this.updateProjectiles(dt, player);
     this.game.setBoss(boss);
   }
 
   voice(m, dist) {
-    if (dist > 24) return;
-    sfx(m.sp.sound || 'bleat', { pitch: m.sp.pitch });
+    const maxD = m.sp.boss ? 34 : 12;
+    if (dist > maxD) return;
+    sfx(m.sp.sound || 'bleat', { pitch: m.sp.pitch, dist, maxDist: maxD });
   }
 
-  animate(m, dt, t, spd, aggro) {
+  animate(m, dt, t, spd, aggro, player, dist = 99) {
     const P = m.parts, sp = m.sp;
     m.phase += dt * (2 + spd * 4.5);
     const sw = Math.sin(m.phase) * Math.min(0.9, spd * 0.45);
@@ -884,10 +885,18 @@ export class MobManager {
     const swing = m.anim > 0 ? -Math.sin(((0.35 - m.anim) / 0.35) * Math.PI) * 1.6 : 0;
     set('armL', 'x', -sw * 0.8 + armsF); set('armR', 'x', sw * 0.8 + armsF + swing);
     if (P.head) {
-      P.head.rotation.x = P.head.userData.base.x + Math.sin(t * 1.3 + m.id) * 0.06 + (m.state === 'idle' && !aggro && m.id % 3 === 0 ? 0.35 : 0);
-      P.head.rotation.y = Math.sin(t * 0.6 + m.id) * 0.25;
+      if (player && dist < 8 && !sp.fly && (m.tamed || sp.kind === 'passive' || sp.id === 'villager')) {
+        let lookY = Math.atan2(player.pos.x - m.pos.x, player.pos.z - m.pos.z) - m.yaw;
+        while (lookY > Math.PI) lookY -= Math.PI * 2;
+        while (lookY < -Math.PI) lookY += Math.PI * 2;
+        P.head.rotation.y += (Math.max(-0.85, Math.min(0.85, lookY)) - P.head.rotation.y) * Math.min(1, dt * 7);
+        P.head.rotation.x = P.head.userData.base.x + Math.sin(t * 1.6 + m.id) * 0.04;
+      } else {
+        P.head.rotation.x = P.head.userData.base.x + Math.sin(t * 1.3 + m.id) * 0.06 + (m.state === 'idle' && !aggro && m.id % 3 === 0 ? 0.35 : 0);
+        P.head.rotation.y = Math.sin(t * 0.6 + m.id) * 0.25;
+      }
     }
-    if (P.tail) P.tail.rotation.y = Math.sin(t * (aggro ? 14 : 4) + m.id) * 0.4;
+    if (P.tail) P.tail.rotation.y = Math.sin(t * (m.tamed ? 12 : aggro ? 14 : 4) + m.id) * 0.42;
     const flap = sp.fly ? Math.sin(t * (sp.boss ? 3 : sp.id === 'bird' ? 22 : sp.id === 'wisp' ? 14 : 7) + m.id) * (sp.boss ? 0.55 : 0.8) : (P.wingL ? Math.sin(t * 20) * (spd > 0.5 ? 0.3 : 0) : 0);
     set('wingL', 'z', flap); set('wingR', 'z', -flap);
     set('wingTipL', 'z', flap * 0.6); set('wingTipR', 'z', -flap * 0.6);
@@ -899,7 +908,17 @@ export class MobManager {
     }
     if (P.neck1) P.neck1.rotation.x = P.neck1.userData.base.x + Math.sin(t * 1.1) * 0.08;
     const b = P.__body;
-    if (sp.boss && sp.fly) b.rotation.x = -Math.max(-0.4, Math.min(0.4, m.vel.y * 0.05));
+    if (sp.fly) {
+      b.rotation.x = -Math.max(-0.4, Math.min(0.4, m.vel.y * 0.05));
+      let turn = m.targetYaw - m.yaw;
+      while (turn > Math.PI) turn -= Math.PI * 2;
+      while (turn < -Math.PI) turn += Math.PI * 2;
+      b.rotation.z = Math.max(-0.38, Math.min(0.38, -turn * 0.45));
+    } else {
+      // Subtle living breathing motion on torso
+      const breathe = 1 + Math.sin(t * 2.2 + m.id) * 0.018;
+      if (P.torso) P.torso.scale.y = breathe;
+    }
     b.position.y = sp.fly ? Math.sin(t * 2 + m.id) * 0.14 : Math.abs(Math.sin(m.phase)) * Math.min(0.06, spd * 0.03);
     const red = m.hurtT > 0;
     if (red !== m._red) {

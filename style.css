@@ -251,15 +251,17 @@ body.touch #chat { bottom: calc(var(--pad-size) + 42px); max-width: 48vw; font-s
   background: #7c6d52; padding: 6px; border: 3px solid #3a2614; border-radius: 5px; margin: 6px 0; }
 .creative-grid .slot { background: #5e513c; cursor: pointer; margin: 0; }
 .creative-grid .slot:hover { border-color: #aef8ff; filter: brightness(1.2); }
+.creative-pager { display: flex; align-items: center; justify-content: center; gap: 12px; margin: 4px 0; font-family: 'Cinzel', serif; font-size: 13px; color: #3a2614; font-weight: 700; }
+.creative-pager .mbtn.small { min-width: 88px; padding: 5px 10px; font-size: 13px; }
 #cursorItem { position: fixed; pointer-events: none; width: 44px; height: 44px; z-index: 50; }
 
 /* ---------- phone portrait ---------- */
 #rotateHint { position: absolute; top: 46px; left: 50%; transform: translateX(-50%); background: rgba(20,14,30,.78); border: 2px solid rgba(112,244,240,.55); border-radius: 6px; padding: 6px 12px; font-size: 13px; display: none; pointer-events: auto; white-space: nowrap; }
 @media (orientation: portrait) {
-  body.touch #rotateHint { display: block; top: 112px; }
-  body.touch #compass { top: 64px; left: 8px; transform: none; width: calc(100vw - 132px); }
-  body.touch #modeBadge { top: 64px; right: 8px; }
-  body.touch #hotbar { bottom: calc(var(--pad-size) + 40px); transform: translateX(-50%) scale(calc(var(--ui-scale) * 0.78)); }
+  body.touch #rotateHint { display: block; top: 142px; }
+  body.touch #compass { top: 64px; left: 50%; transform: translateX(-50%); width: min(260px, 76vw); }
+  body.touch #modeBadge { top: 112px; right: 10px; font-size: 11px; }
+  body.touch #hotbar { bottom: calc(var(--pad-size) + 52px); transform: translateX(-50%) scale(calc(var(--ui-scale) * 0.74)); }
   body.touch #stats { bottom: calc(var(--pad-size) + 86px); transform: translateX(-50%) scale(calc(var(--ui-scale) * 0.78)); }
   body.touch #itemname { bottom: calc(var(--pad-size) + 120px); }
   body.touch #chat { bottom: calc(var(--pad-size) + 150px); }
@@ -273,9 +275,9 @@ body.touch #chat { bottom: calc(var(--pad-size) + 42px); max-width: 48vw; font-s
   .panel h2 { font-size: 20px; margin: 0; }
   .mbtn { min-width: 200px; font-size: 15px; padding: 8px 14px; }
   .mbtn.small { min-width: 120px; font-size: 13px; padding: 6px 12px; }
-  #pause .panel { min-width: min(500px, 92vw); }
-  .pause-btns { display: grid; grid-template-columns: repeat(2, minmax(180px, 1fr)); gap: 8px; }
-  .pause-btns .mbtn { min-width: 0; width: 100%; }
+  #pause .panel { min-width: min(580px, 94vw); }
+  .pause-btns { display: grid; grid-template-columns: repeat(3, minmax(150px, 1fr)); gap: 7px; }
+  .pause-btns .mbtn { min-width: 0; width: 100%; font-size: 13px; padding: 7px 10px; }
   #worlds .panel { min-width: min(420px, 92vw); gap: 6px; }
   .mode-btn { font-size: 14px; padding: 6px 10px; }
   .mode-hint { font-size: 12px; }

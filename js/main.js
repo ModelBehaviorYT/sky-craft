@@ -3,11 +3,12 @@ import * as THREE from 'three';
 import { SurgeEngine } from './surge/engine.js';
 import { SurgeAtmosphere, WEATHER_LABELS } from './surge/atmosphere.js';
 import { SurgeDaily } from './surge/daily.js';
+import { SurgeWorldProps } from './surge/props.js';
 import { buildAtlas, BLOCKS, B, info, isItem, idOf } from './blocks.js';
 import { World, KIND, UNLOADED } from './world.js';
 import { BIOME_NAMES, SEA } from './gen.js';
 import { structuresNear, chestLoot } from './structures.js';
-import { Player, buildAvatar } from './player.js';
+import { Player, buildAvatar, PLAYER_SKINS } from './player.js';
 import { MobManager } from './mobs.js';
 import { UI, setupInput } from './ui.js';
 import { loadSettings, resetSettings, buildSettingsUI, IS_TOUCH } from './settings.js';
@@ -32,11 +33,13 @@ class Game {
 
     this.daily = new SurgeDaily();
     this.atmosphere = new SurgeAtmosphere(this.scene, this.daily.theme);
+    this.worldProps = new SurgeWorldProps(this.scene);
     this.atlas = buildAtlas();
 
     this.WATER = B.water;
     this.time = 0.28;
     this.selectedMode = 'survival';
+    try { this.skinId = localStorage.getItem('skycraft_skin_v1') || 'adventurer'; } catch (e) { this.skinId = 'adventurer'; }
     this.playing = false;
     this.paused = false;
     this.pauseReasons = new Set();
@@ -144,6 +147,10 @@ class Game {
     $('btnSwitchMode').onclick = () => { click(); this.toggleMode(); this.setPaused(false, 'menu'); };
     $('btnCycleSky').onclick = () => { click(); this.cycleSky(); this.setPaused(false, 'menu'); };
     $('btnCycleWeather').onclick = () => { click(); this.cycleWeather(); this.setPaused(false, 'menu'); };
+    $('btnWarpLandmark').onclick = () => { click(); this.warpToNextLandmark(); this.setPaused(false, 'menu'); };
+    $('btnCycleSkin').onclick = () => { click(); this.cycleSkin(); };
+    $('btnWorldSkin').onclick = () => { click(); this.cycleSkin(); };
+    this.refreshSkinLabels();
     $('btnTradeClose').onclick = () => { click(); this.closeVillagerTrade(); };
     $('btnPauseSettings').onclick = () => { click(); settingsReturn = 'pause'; this.renderSettings(); show('settings'); };
     $('btnSaveQuit').onclick = () => { click(); this.save(); this.quit(); };
@@ -253,6 +260,70 @@ class Game {
     if (btn) btn.textContent = `🌦 Weather: ${label.split(' ')[0]}`;
     sfx('chime');
     this.toast(label, w === 'starfall' ? 'Shooting stars streak across the realm' : w === 'aurora_storm' ? 'Mystical aurora curtains intensify' : w === 'rain' ? 'Rainfall and snowfall sweep the biomes' : 'Calm clear skies return');
+  }
+
+  refreshSkinLabels() {
+    const sk = PLAYER_SKINS.find(s => s.id === this.skinId) || PLAYER_SKINS[0];
+    if ($('btnWorldSkin')) $('btnWorldSkin').textContent = `🛡 Hero Model: ${sk.name}`;
+    if ($('btnCycleSkin')) $('btnCycleSkin').textContent = `🛡 Hero: ${sk.name.split(' ')[1] || sk.name}`;
+  }
+
+  cycleSkin() {
+    const idx = Math.max(0, PLAYER_SKINS.findIndex(s => s.id === this.skinId));
+    const next = PLAYER_SKINS[(idx + 1) % PLAYER_SKINS.length];
+    this.skinId = next.id;
+    try { localStorage.setItem('skycraft_skin_v1', this.skinId); } catch (e) { }
+    this.refreshSkinLabels();
+    if (this.playing && this.scene) {
+      if (this.avatar) this.scene.remove(this.avatar.root);
+      this.avatar = buildAvatar(this.skinId);
+      this.scene.add(this.avatar.root);
+      this.buildHand();
+      this.toast('Hero Model Changed', next.name);
+      sfx('magic');
+    }
+  }
+
+  warpToNextLandmark() {
+    if (!this.world || !this.player) return;
+    const order = ['kneeling_king', 'ice_castle', 'castle', 'village', 'pyramid', 'temple', 'shipwreck', 'arcane_shrine'];
+    const labels = {
+      kneeling_king: 'The Kneeling King',
+      ice_castle: 'The Ice Castle',
+      castle: 'Royal Castle',
+      village: 'Hytale Village',
+      pyramid: 'Desert Pyramid',
+      temple: 'Abandoned Temple',
+      shipwreck: 'Shipwreck Galleon',
+      arcane_shrine: 'Floating Arcane Shrine',
+    };
+    this._warpIdx = ((this._warpIdx ?? -1) + 1) % order.length;
+    const want = order[this._warpIdx];
+    const all = structuresNear(this.world.gen, this.player.pos.x, this.player.pos.z, 1200)
+      .filter(s => s.type === want)
+      .sort((a, b) => Math.hypot(a.x - this.player.pos.x, a.z - this.player.pos.z) - Math.hypot(b.x - this.player.pos.x, b.z - this.player.pos.z));
+    const target = all[0] || structuresNear(this.world.gen, this.player.pos.x, this.player.pos.z, 900).find(s => s.type !== 'starter_cave');
+    if (!target) {
+      this.chat('No nearby landmark found — fly further out to explore!');
+      return;
+    }
+    const tx = Math.floor(target.x), tz = Math.floor(target.z) + 14;
+    const cx = Math.floor(tx / 16), cz = Math.floor(tz / 16);
+    for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) {
+      if (!this.world.chunks.has((cx + dx) + ',' + (cz + dz))) this.world.generate(cx + dx, cz + dz);
+    }
+    const top = Math.max(this.world.gen.column(tx, tz).h + 2, this.world.columnTop(tx, tz) + 2);
+    this.player.pos.x = tx + 0.5;
+    this.player.pos.y = target.type === 'arcane_shrine' ? top + 16 : top + 2;
+    this.player.pos.z = tz + 0.5;
+    this.player.vel = { x: 0, y: 0, z: 0 };
+    this.player.yaw = 0; // Face north toward landmark at (tx, tz - 14)
+    this.player.pitch = -0.05;
+    if (this.player.mode === 'creative') { this.player.flying = true; this.ui.refreshMode(); }
+    this._poiTimer = 0;
+    sfx('portal');
+    this.burst(this.player.pos.x, this.player.pos.y + 1, this.player.pos.z, 0x72f8ff, 20);
+    this.toast('Landmark Warp!', target.name ? `${target.name} Village` : (labels[target.type] || target.type));
   }
 
   castSpell(kind, player, itemInfo) {
@@ -401,7 +472,7 @@ class Game {
       if (this.player.mode === 'creative') this.giveCreativeStarterKit();
     }
 
-    this.avatar = buildAvatar();
+    this.avatar = buildAvatar(this.skinId);
     this.scene.add(this.avatar.root);
     this.buildHand();
     this.buildCrack();
@@ -491,6 +562,7 @@ class Game {
 
   disposeWorld() {
     this.mobs.clear();
+    if (this.worldProps) this.worldProps.clear();
     for (const c of this.world.chunks.values()) this.world.disposeMesh(c);
     this.scene.remove(this.world.group);
     for (const it of this.items) this.scene.remove(it.mesh); this.items = [];
@@ -806,11 +878,12 @@ class Game {
 
   buildHand() {
     if (this.hand) this.camera.remove(this.hand);
+    const sk = PLAYER_SKINS.find(s => s.id === this.skinId) || PLAYER_SKINS[0];
     const g = new THREE.Group();
-    const arm = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.11, 0.42), new THREE.MeshStandardMaterial({ color: 0xd8a880, roughness: 0.85 }));
-    const sleeve = new THREE.Mesh(new THREE.BoxGeometry(0.128, 0.128, 0.2), new THREE.MeshStandardMaterial({ color: 0x2c584e, roughness: 0.85 }));
+    const arm = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.11, 0.42), new THREE.MeshStandardMaterial({ color: sk.skin, roughness: 0.85 }));
+    const sleeve = new THREE.Mesh(new THREE.BoxGeometry(0.128, 0.128, 0.2), new THREE.MeshStandardMaterial({ color: sk.shirt, roughness: 0.85 }));
     sleeve.position.z = 0.13; arm.add(sleeve);
-    const cuff = new THREE.Mesh(new THREE.BoxGeometry(0.134, 0.134, 0.04), new THREE.MeshStandardMaterial({ color: 0xe2b844, metalness: 0.5, roughness: 0.35 }));
+    const cuff = new THREE.Mesh(new THREE.BoxGeometry(0.134, 0.134, 0.04), new THREE.MeshStandardMaterial({ color: sk.trim, metalness: 0.5, roughness: 0.35 }));
     cuff.position.z = 0.03; arm.add(cuff);
     g.add(arm);
     this.heldMesh = new THREE.Group(); this.heldMesh.position.set(0, 0.09, -0.24); g.add(this.heldMesh);
@@ -831,7 +904,7 @@ class Game {
     if (fp) this.heldMesh.add(fp);
     if (this.avatar && this.avatar.heldMount) {
       const tp = this.makeHeld3D(h.id);
-      if (tp) { tp.scale.setScalar(1.35); tp.position.set(0.14, 0.04, 0.06); tp.rotation.z -= 0.28; this.avatar.heldMount.add(tp); }
+      if (tp) { tp.scale.setScalar(1.45); tp.position.set(0, 0.12, 0.08); this.avatar.heldMount.add(tp); }
     }
   }
 
@@ -854,6 +927,7 @@ class Game {
     }
     this.world.update(p.pos.x, p.pos.z, 6);
     this.atmosphere.update(dt, this.t, this);
+    if (this.worldProps) this.worldProps.update(dt, this.t, this.world, p, this);
     this.updateDynamicLights();
     this.engine.updateCameraPolish(dt, (p.sprinting || p.flying) ? 6 : (p.blessingT > 0 ? 3 : 0));
     this.updateView(dt);
@@ -1014,15 +1088,27 @@ class Game {
   }
 
   ambience(dt) {
-    this.ambT = (this.ambT || 5) - dt;
+    // Minecraft-style strictly purposeful ambience: ONLY real audible sources nearby (fire crackle near flame, soft rain outdoors)
+    this.ambT = (this.ambT || 1.2) - dt;
     if (this.ambT > 0 || !this.settings.ambientWind) return;
-    this.ambT = 6 + Math.random() * 10;
+    this.ambT = 0.85 + Math.random() * 0.65;
     const p = this.player;
-    const c = this.world.gen.column(Math.floor(p.pos.x), Math.floor(p.pos.z));
-    if (p.pos.y < c.h - 8) sfx('cave');
-    else if (p.pos.y > 100) sfx('wind');
-    else if (this.daylight > 0.5 && Math.random() < 0.6) { for (let i = 0; i < 3; i++) setTimeout(() => sfx('chirp'), i * 160); }
-    else if (this.daylight <= 0.4 && Math.random() < 0.35) sfx('chime');
+    if (!p || !this.world) return;
+    const px = Math.floor(p.pos.x), py = Math.floor(p.pos.y), pz = Math.floor(p.pos.z);
+    // Check for real campfire / brazier / lava within 4 blocks
+    let fireDist = 99;
+    for (let dy = -2; dy <= 2; dy++) for (let dz = -4; dz <= 4; dz++) for (let dx = -4; dx <= 4; dx++) {
+      const id = this.world.getBlock(px + dx, py + dy, pz + dz);
+      if (id === B.campfire || id === B.brazier || id === B.lava) {
+        const d = Math.hypot(dx, dy, dz);
+        if (d < fireDist) fireDist = d;
+      }
+    }
+    if (fireDist <= 4.5) sfx('fireCrackle', { dist: fireDist, maxDist: 5 });
+    // Soft rain patter ONLY while actually standing outside in active rain
+    if (this.atmosphere && this.atmosphere.rainLines && this.atmosphere.rainLines.visible) {
+      sfx('rainSoft');
+    }
   }
 }
 
